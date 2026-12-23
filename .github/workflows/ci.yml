@@ -43,3 +43,16 @@ jobs:
           ruby-version: "3.4"
       - run: gem install minitest --conservative
       - run: rake live
+  published:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      # What a stranger gets: no repository, only the released package.
+      - run: gem install orrery
+      - run: |
+          ruby -e 'require "orrery"
+          usdc = Orrery::Client.new.asset_contract("USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")
+          puts "orrery #{Orrery::VERSION} from #{Gem.loaded_specs["orrery"].full_gem_path}"
+          puts "#{usdc.read(:symbol)} has #{usdc.read(:decimals)} decimals on mainnet"'

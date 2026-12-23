@@ -16,7 +16,7 @@ New projects open a "New PG Proposal" issue, which needs at least three thumbs u
 
 - [ ] Send one small funded transaction on mainnet and add its link to the README
 - [ ] Make the repository public
-- [ ] Release version 0.1.0 on RubyGems
+- [x] Release version 0.1.0 on RubyGems: https://rubygems.org/gems/orrery
 - [ ] Ask for a listing on Stellar's SDK page
 - [ ] Get two or three Ruby projects to use it, and list them here
 - [ ] Find a second maintainer

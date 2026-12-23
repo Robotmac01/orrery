@@ -66,6 +66,7 @@ td:nth-child(2){font-weight:600}td:nth-child(3){color:var(--soft)}
 .pairs{display:grid;grid-template-columns:1fr 1fr;gap:44px 56px;margin-top:40px}
 .pairs>div{min-width:0}.pairs p{color:var(--soft);margin:6px 0 14px}
 .sample{color-scheme:dark;scrollbar-color:#6b4b56 transparent;scrollbar-width:thin;margin:0;background:var(--night);color:var(--pale);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:.875rem;line-height:1.65}
+.get{justify-self:start;padding:12px 18px}.after{margin-top:14px}
 .facts{display:grid;gap:22px}
 .facts div{display:grid;grid-template-columns:5.6rem 1fr;gap:20px;align-items:baseline;border-top:1px solid var(--line);padding-top:18px}
 .facts dt{font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--red);font-size:clamp(2rem,4vw,2.8rem)}

@@ -45,6 +45,8 @@ call.resource_fee                        # known before anything is sent
 call.submit(key)
 ```
 
+The package is a 62 KB download with no dependencies, and loads in about 16 ms.
+
 More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 
 ## Features

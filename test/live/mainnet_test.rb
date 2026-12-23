@@ -47,7 +47,7 @@ class MainnetTest < Minitest::Test
 
   def test_3_reads_events_and_interfaces
     events = STELLAR.events(ledgers: 20, limit: 200)
-    called = STELLAR.recent(ledgers: 10, limit: 200).filter_map { |receipt| receipt.transaction.call&.fetch(:contract) }
+    called = STELLAR.recent(ledgers: 4, limit: 60, contract_calls: true).map { |receipt| receipt.transaction.call.fetch(:contract) }
     addresses = (called.map(&:to_s) + events.map(&:contract_address)).uniq.first(25)
     named = addresses.sum do |address|
       contract = STELLAR.contract(address)

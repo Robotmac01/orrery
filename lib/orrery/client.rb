@@ -92,13 +92,26 @@ module Orrery
       answer["status"] == "NOT_FOUND" ? nil : Receipt.new(id, answer, network)
     end
 
-    # What the whole network did in the last few ledgers, newest last.
+    # What the whole network did in the last few ledgers, oldest first.
+    #
+    # @param contract_calls [Boolean] only contract calls. The network lists them
+    #   after ordinary payments, so this may read a few thousand transactions.
     # @return [Array<Receipt>]
-    def recent(ledgers: 3, limit: 100)
+    def recent(ledgers: 3, limit: 100, contract_calls: false)
       latest = rpc.latest_ledger.fetch("sequence")
-      rpc.transactions(from_ledger: latest - ledgers, limit: limit).fetch("transactions").map do |item|
-        Receipt.new(item["txHash"], item, network)
+      found = []
+      cursor = nil
+      while found.length < limit
+        page = rpc.transactions(from_ledger: [latest - ledgers, 1].max, cursor: cursor, limit: contract_calls ? 200 : [limit - found.length, 200].min)
+        receipts = page.fetch("transactions").map { |item| Receipt.new(item["txHash"], item, network) }
+        receipts.select! { |receipt| receipt.transaction.call } if contract_calls
+        found.concat(receipts)
+        following = page["cursor"]
+        break if following.nil? || following == cursor || cursor_ledger(following) >= latest
+
+        cursor = following
       end
+      found.first(limit)
     end
 
     def wait_for(id, timeout: 60)

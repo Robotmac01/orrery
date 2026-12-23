@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.homepage = "https://github.com/Robotmac01/orrery"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1"
-  spec.files = Dir["lib/**/*.rb"] + Dir["xdr/*"] + %w[LICENSE NOTICE README.md CHANGELOG.md SECURITY.md]
+  spec.files = Dir["lib/**/*.rb"] + %w[xdr/LICENSE LICENSE NOTICE README.md CHANGELOG.md SECURITY.md]
   spec.metadata = { "source_code_uri" => spec.homepage, "changelog_uri" => "#{spec.homepage}/blob/main/CHANGELOG.md",
                     "rubygems_mfa_required" => "true" }
 end

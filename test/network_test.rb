@@ -182,7 +182,11 @@ class NetworkTest < Minitest::Test
     build = TransactionBuilder.new(source: A, sequence: 1)
     build.invoke_contract(contract: B::CONTRACT, function: :transfer, arguments: [V.address(A), V.i128(5)])
     item = { "txHash" => "aa", "status" => "SUCCESS", "envelopeXdr" => build.build.to_base64 }
-    found = client(node(getTransactions: { "transactions" => [item] })).recent.first
+    payment = item.merge("envelopeXdr" => signed(client(node)).to_base64)
+    pages = [{ "transactions" => [payment], "cursor" => (998 << 32).to_s }, { "transactions" => [payment, item], "cursor" => (1000 << 32).to_s }]
+    found = client(node(getTransactions: pages)).recent(contract_calls: true)
+    assert_equal 1, found.length
+    found = found.first
     assert_equal({ contract: Address.parse(B::CONTRACT), function: :transfer, arguments: [Address.parse(A), 5] }, found.transaction.call)
     assert_nil TransactionBuilder.new(source: A, sequence: 1).payment(to: A, amount: "1").build.call
   end

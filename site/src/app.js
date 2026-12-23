@@ -22,8 +22,8 @@ recent.each do |receipt|
 end`],
   ["Explore contracts", "Finds contracts being used right now and shows what each one can do.",
 `stellar = Orrery::Client.new
-calls = stellar.recent(ledgers: 5, limit: 100)
-               .filter_map { |receipt| receipt.transaction.call }
+calls = stellar.recent(ledgers: 2, limit: 40, contract_calls: true)
+               .map { |receipt| receipt.transaction.call }
 
 calls.uniq { |call| call[:contract] }.first(3).each do |call|
   contract = stellar.contract(call[:contract])

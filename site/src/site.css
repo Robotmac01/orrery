@@ -34,7 +34,7 @@ section{padding-block:clamp(64px,9vw,112px)}
 .even{grid-template-columns:1fr 1fr}
 .hero{padding-block:clamp(24px,4vw,56px) clamp(56px,8vw,96px)}
 .pitch{display:grid;gap:22px}
-.bench{background:var(--night);color:var(--pale);border-radius:16px;overflow:hidden;min-width:0;align-self:start}
+.bench{color-scheme:dark;scrollbar-color:#6b4b56 transparent;scrollbar-width:thin;background:var(--night);color:var(--pale);border-radius:16px;overflow:hidden;min-width:0;align-self:start}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;overflow-x:auto;padding:14px 14px 0;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid transparent;background:none;color:var(--dim);font:600 .95rem "Instrument Sans",sans-serif;cursor:pointer}
@@ -65,7 +65,7 @@ td:nth-child(2){font-weight:600}td:nth-child(3){color:var(--soft)}
 .tint{background:var(--tint)}
 .pairs{display:grid;grid-template-columns:1fr 1fr;gap:44px 56px;margin-top:40px}
 .pairs>div{min-width:0}.pairs p{color:var(--soft);margin:6px 0 14px}
-.sample{margin:0;background:var(--night);color:var(--pale);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:.875rem;line-height:1.65}
+.sample{color-scheme:dark;scrollbar-color:#6b4b56 transparent;scrollbar-width:thin;margin:0;background:var(--night);color:var(--pale);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:.875rem;line-height:1.65}
 .facts{display:grid;gap:22px}
 .facts div{display:grid;grid-template-columns:5.6rem 1fr;gap:20px;align-items:baseline;border-top:1px solid var(--line);padding-top:18px}
 .facts dt{font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--red);font-size:clamp(2rem,4vw,2.8rem)}

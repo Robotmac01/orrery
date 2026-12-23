@@ -13,5 +13,6 @@ Gem::Specification.new do |spec|
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1"
   spec.files = Dir["lib/**/*.rb"] + %w[xdr/LICENSE LICENSE NOTICE README.md CHANGELOG.md SECURITY.md]
-  spec.metadata = { "documentation_uri" => "#{spec.homepage}/guide", "rubygems_mfa_required" => "true" }
+  spec.metadata = { "documentation_uri" => "#{spec.homepage}/guide", "rubygems_mfa_required" => "true",
+                    "source_code_uri" => "https://github.com/Robotmac01/orrery", "bug_tracker_uri" => "https://github.com/Robotmac01/orrery/issues" }
 end

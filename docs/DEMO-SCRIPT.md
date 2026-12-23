@@ -1,12 +1,16 @@
 # Two minute video
 
-| Time | On screen | Say |
+The finished video is `orrery.mp4`. It is silent, with captions. The results on screen came from the live site on
+Stellar mainnet on December 23, 2026, and the comparison output from a real run.
+
+| Time | On screen | Caption |
 | --- | --- | --- |
-| 0:00 | RubyGems page for `stellar-sdk`, May 2022 | Ruby developers have been locked out of Stellar's contracts. The last package came before contracts existed. |
-| 0:15 | The site, first example | This is Orrery. It is a Ruby toolkit for Stellar, and this page runs it for real. |
-| 0:25 | Press Run | That is USDC on mainnet, describing itself. I did not set up any of those functions. |
-| 0:45 | Prove it, Run | These are payments strangers made seconds ago. It rebuilds each one, and the hash and signature match. |
-| 1:05 | Get a clear error, Run | When a contract refuses, you get its own reason, not a number. |
-| 1:20 | Terminal, `rake crosscheck` | Every byte is compared with the official JavaScript SDK. |
-| 1:40 | Guide, Safety | Reads cannot pass for payments, and silence is never called failure. |
-| 1:52 | README | MIT licensed, no dependencies, Ruby 3.1 and up. |
+| 0:00 | RubyGems page for `stellar-sdk` | Ruby could not call Stellar's smart contracts |
+| 0:09 | Name and one line | Call Stellar contracts from Ruby |
+| 0:13 | Read a token, before and after Run | The contract listed its own functions |
+| 0:35 | Prove it, before and after Run | All 20 hashes match, 19 signed by the payer |
+| 0:52 | Explore contracts, before and after Run | Works with contracts it has never seen |
+| 1:09 | Get a clear error, before and after Run | A reason, not a number |
+| 1:25 | Output of `rake crosscheck` | Checked against Stellar's own SDK |
+| 1:34 | Safety rules | Made so mistakes do not cost money |
+| 1:45 | Install line and links | Free and open source |

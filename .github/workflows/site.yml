@@ -2,7 +2,7 @@ name: site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "lib/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "lib/**", "docs/orrery.mp4", ".github/workflows/site.yml"]
   workflow_dispatch:
 permissions:
   contents: read

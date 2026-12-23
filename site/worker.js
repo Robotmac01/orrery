@@ -14,7 +14,7 @@ const SAFE = {
   "referrer-policy": "no-referrer",
   "strict-transport-security": "max-age=31536000",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
-  "content-security-policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 const json = (body, status = 200) => Response.json(body, { status, headers: { ...SAFE, "cache-control": "no-store" } });
 
@@ -29,8 +29,9 @@ export default {
 };
 
 async function page(request, env, url) {
-  const name = url.pathname === "/" ? "index.html" : url.pathname === "/guide" ? "guide.html" : url.pathname.slice(1);
+  const name = url.pathname === "/" ? "index.html" : ["/guide", "/video"].includes(url.pathname) ? `${url.pathname.slice(1)}.html` : url.pathname.slice(1);
   const asset = name.startsWith("a/");
+  if (asset && name.endsWith(".mp4")) return video(request, env, name);
   let found = await env.SITE.getWithMetadata(name, { type: "stream", cacheTtl: asset ? 86400 : 60 });
   let status = 200;
   if (!found.value) {
@@ -51,6 +52,21 @@ async function page(request, env, url) {
   headers.set("content-encoding", "gzip");
   headers.set("vary", "accept-encoding");
   return new Response(request.method === "HEAD" ? null : found.value, { status, headers, encodeBody: "manual" });
+}
+
+// Phones ask for a video in pieces, and refuse to play it when that is ignored.
+async function video(request, env, name) {
+  const { value, metadata } = await env.SITE.getWithMetadata(name, { type: "arrayBuffer", cacheTtl: 86400 });
+  if (!value) return json({ error: "Not found" }, 404);
+  const size = value.byteLength;
+  const headers = { ...SAFE, "content-type": metadata.type, "accept-ranges": "bytes", "cache-control": "public, max-age=31536000, immutable" };
+  const send = (body, status, extra) => new Response(request.method === "HEAD" ? null : body, { status, headers: { ...headers, ...extra } });
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
+  if (!range || range[1] + range[2] === "") return send(value, 200, { "content-length": String(size) });
+  const from = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const to = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+  if (from > to) return send(null, 416, { "content-range": `bytes */${size}` });
+  return send(value.slice(from, to + 1), 206, { "content-range": `bytes ${from}-${to}/${size}`, "content-length": String(to - from + 1) });
 }
 
 async function rpc(request, url) {
@@ -105,7 +121,7 @@ async function publish(request, env, url) {
   const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
   if (!await trusted(token, env, githubKeys)) return json({ error: "Not allowed" }, 403);
   const name = url.pathname.slice("/_publish/".length);
-  if (!/^(a\/[\w.-]+|(index|guide|404)\.html)$/.test(name)) return json({ error: "Bad name" }, 400);
+  if (!/^(a\/[\w.-]+|(index|guide|video|404)\.html)$/.test(name)) return json({ error: "Bad name" }, 400);
   const body = await request.arrayBuffer();
   const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", body))].map((b) => b.toString(16).padStart(2, "0")).join("");
   if (digest !== request.headers.get("x-sha256")) return json({ error: "The file was damaged on the way" }, 400);

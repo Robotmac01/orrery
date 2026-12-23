@@ -44,6 +44,20 @@ test("the node address cannot send transactions or serve other sites", async () 
   assert.equal((await ask("x".repeat(100_001))).status, 413);
 });
 
+test("the video can be fetched in pieces", async () => {
+  const site = { ...env, SITE: { getWithMetadata: async () => ({ value: new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).buffer, metadata: { type: "video/mp4" } }) } };
+  const ask = async (range) => {
+    const answer = await worker.fetch(new Request("https://orrery.example/a/orrery.abc.mp4", { headers: range ? { range } : {} }), site);
+    return [answer.status, answer.headers.get("content-range"), [...new Uint8Array(await answer.arrayBuffer())].join("")];
+  };
+  assert.deepEqual(await ask(), [200, null, "0123456789"]);
+  assert.deepEqual(await ask("bytes=0-1"), [206, "bytes 0-1/10", "01"]);
+  assert.deepEqual(await ask("bytes=7-"), [206, "bytes 7-9/10", "789"]);
+  assert.deepEqual(await ask("bytes=-2"), [206, "bytes 8-9/10", "89"]);
+  assert.deepEqual(await ask("bytes=5-99"), [206, "bytes 5-9/10", "56789"]);
+  assert.deepEqual(await ask("bytes=10-"), [416, "bytes */10", ""]);
+});
+
 test("publishing without a token is refused", async () => {
   const answer = await worker.fetch(new Request("https://orrery.example/_publish/index.html", { method: "PUT", body: "x" }), env);
   assert.equal(answer.status, 403);

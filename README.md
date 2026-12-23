@@ -5,7 +5,7 @@ A Ruby toolkit for the Stellar network. It calls smart contracts, builds and sig
 Live: https://orrery.mobin-api.workers.dev (runs this code in your browser, on mainnet)  
 Award category: SDKs
 
-[![Watch the Orrery video, 75 seconds](docs/video.png)](https://github.com/Robotmac01/orrery/blob/main/docs/orrery.mp4)
+[![Watch the Orrery video, 75 seconds](docs/video.png)](https://orrery.mobin-api.workers.dev/video)
 
 ## Check it yourself
 

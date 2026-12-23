@@ -30,13 +30,18 @@ const names = {
 names.__RUNNER__ = asset("runner.js", js, src("runner.js").replace(/__\w+__/g, (key) => names[key]));
 const app = asset("app.js", js, src("app.js").replace("__RUNNER__", names.__RUNNER__));
 
+const film = asset("orrery.mp4", "video/mp4", read("../docs/orrery.mp4"));
+const poster = asset("poster.png", "image/png", read("src/poster.png"));
+const words = asset("video.vtt", "text/vtt; charset=utf-8", src("video.vtt"));
+
 const page = (file, title, description, here) => files.set(file, { type: "text/html; charset=utf-8", content: Buffer.from(fill(src("layout.html"), {
-  title, description, sans, css, stellar: src("stellar.svg.txt").trim(), body: src(file),
+  title, description, sans, css, stellar: src("stellar.svg.txt").trim(), body: fill(src(file), { film, poster, words }),
   home: here === "home" ? ' aria-current="page"' : "", guide: here === "guide" ? ' aria-current="page"' : "",
   script: `<script src="/a/${app}" defer></script>`,
 })) });
 page("404.html", "Page not found: Orrery", "That page does not exist.");
 page("guide.html", "Guide: Orrery, a Ruby toolkit for Stellar", "How to read and call Stellar contracts, send payments and handle errors in Ruby.", "guide");
+page("video.html", "Watch Orrery in 75 seconds", "Orrery calling Stellar contracts from Ruby, on live mainnet.");
 page("index.html", "Orrery: call Stellar contracts from Ruby", "A Ruby toolkit for the Stellar network, with smart contracts. Run it in your browser on live mainnet.", "home");
 
 rmSync("dist", { recursive: true, force: true });
@@ -55,7 +60,8 @@ if (process.argv.includes("--publish")) {
   // Pages go last, so they never point at something that is not there yet.
   for (const [name, { type, content }] of files) {
     if (name.startsWith("a/") && (await fetch(`${site}/${name}`, { method: "HEAD" })).ok) { console.log(`Already there: ${name}`); continue; }
-    const body = gzipSync(content, { level: 9 });
+    // A video is sent as it is, so that it can be served in pieces.
+    const body = type.startsWith("video/") ? content : gzipSync(content, { level: 9 });
     const answer = await fetch(`${site}/_publish/${name}`, { method: "PUT", body, headers: {
       authorization: `Bearer ${await token()}`, "x-type": type, "x-sha256": createHash("sha256").update(body).digest("hex") } });
     if (!answer.ok) throw new Error(`${name}: ${answer.status} ${await answer.text()}`);

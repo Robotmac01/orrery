@@ -100,3 +100,5 @@ footer{border-top:1px solid var(--line);padding-block:56px 40px}
 @media(max-width:920px){.split,.even,.pairs{grid-template-columns:minmax(0,1fr)}.doc{grid-template-columns:minmax(0,1fr);gap:24px}.doc aside nav{position:static;grid-template-columns:1fr 1fr;gap:0 8px}.columns{grid-template-columns:1fr 1fr}.legal{flex-direction:column}}
 @media(max-width:560px){.tabs{flex-wrap:nowrap;padding-bottom:2px}.wrap{padding-inline:18px}.hero .wrap{padding-inline:12px}.pitch{padding-inline:6px}header nav a{padding:0 13px}.pairs{gap:36px}.scroll table{font-size:.96rem}th,td{padding-right:10px}.columns{gap:28px 20px}}
 @media(prefers-reduced-motion:no-preference){.btn,header nav a{transition:background-color .15s,color .15s,border-color .15s}html{scroll-behavior:smooth}}
+
+.watch .lead{margin-top:14px}.watch video{display:block;width:100%;height:auto;margin-block:32px;border:1px solid var(--line);border-radius:12px;background:#fff}

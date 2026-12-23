@@ -20,5 +20,5 @@ New projects open a "New PG Proposal" issue, which needs at least three thumbs u
 - [ ] Ask for a listing on Stellar's SDK page
 - [ ] Get two or three Ruby projects to use it, and list them here
 - [ ] Find a second maintainer
-- [x] Record the video: `docs/orrery.mp4`
+- [x] Record the video: https://orrery.mobin-api.workers.dev/video
 - [ ] Open the proposal issue

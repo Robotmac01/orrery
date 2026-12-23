@@ -1,0 +1,8 @@
+{
+  "name": "orrery",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-01",
+  "kv_namespaces": [{ "binding": "SITE", "id": "f61c477fd49c46e8b7da47f288f526cd" }],
+  "vars": { "REPOSITORY": "Robotmac01/orrery", "REPOSITORY_ID": "1508817339" },
+  "observability": { "enabled": true }
+}

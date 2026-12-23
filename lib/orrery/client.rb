@@ -89,7 +89,16 @@ module Orrery
     #   about a week.
     def receipt(id)
       answer = rpc.transaction(id)
-      answer["status"] == "NOT_FOUND" ? nil : Receipt.new(id, answer)
+      answer["status"] == "NOT_FOUND" ? nil : Receipt.new(id, answer, network)
+    end
+
+    # What the whole network did in the last few ledgers, newest last.
+    # @return [Array<Receipt>]
+    def recent(ledgers: 3, limit: 100)
+      latest = rpc.latest_ledger.fetch("sequence")
+      rpc.transactions(from_ledger: latest - ledgers, limit: limit).fetch("transactions").map do |item|
+        Receipt.new(item["txHash"], item, network)
+      end
     end
 
     def wait_for(id, timeout: 60)

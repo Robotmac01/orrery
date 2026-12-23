@@ -1,0 +1,12 @@
+{
+  "name": "orrery-site",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node --test" },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "5.2.8",
+    "@fontsource/jetbrains-mono": "5.2.8",
+    "@ruby/3.4-wasm-wasi": "2.10.1",
+    "@ruby/wasm-wasi": "2.10.1"
+  }
+}

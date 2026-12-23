@@ -160,6 +160,9 @@ module Orrery
     end
 
     def source = Address.from_xdr(tx.source_account)
+
+    # The G address that pays the fee.
+    def payer = source.base
     def sequence = tx.seq_num
     def operations = tx.operations
 
@@ -167,6 +170,19 @@ module Orrery
     def fee = tx.fee
 
     def contract_call? = operations.any? { |op| CONTRACT_OPERATIONS.include?(op.body.switch) }
+
+    # The contract function this calls, or nil when it does something else.
+    # @return [Hash, nil] with contract, function and arguments
+    def call
+      operation = operations.first&.body
+      return unless operation&.switch == :invoke_host_function
+
+      target = operation.value.host_function
+      return unless target.switch == :host_function_type_invoke_contract
+
+      { contract: Address.from_xdr(target.value.contract_address), function: target.value.function_name.to_sym,
+        arguments: target.value.args.map { |value| Val.to_ruby(value) } }
+    end
 
     def envelope
       XDR::TransactionEnvelope.new(:envelope_type_tx, XDR::TransactionV1Envelope.new(tx: tx, signatures: signatures))
@@ -209,7 +225,9 @@ module Orrery
     end
 
     def fee = tx.fee
+    def call = inner.call
     def fee_source = Address.from_xdr(tx.fee_source)
+    def payer = fee_source.base
 
     def envelope
       XDR::TransactionEnvelope.new(:envelope_type_tx_fee_bump,

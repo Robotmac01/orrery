@@ -1,0 +1,63 @@
+<section class="hero"><div class="wrap split">
+<div class="pitch">
+<h1>Call Stellar contracts from Ruby</h1>
+<p class="lead">Orrery reads a contract's functions, types and error names from the contract itself. You write ordinary Ruby.</p>
+<div class="acts"><button class="btn solid" id="hero-run" type="button">Run this code</button><a class="btn" href="/guide">Read the guide</a></div>
+<p class="soft small">Runs in your browser on live Stellar mainnet. Nothing to install.</p>
+</div>
+<div class="bench" id="bench">
+<div class="tabs" role="group" aria-label="Examples" id="tabs"></div>
+<p class="about" id="about"></p>
+<div class="editor"><pre aria-hidden="true"><code id="paint"></code></pre><textarea id="code" aria-label="Ruby code, which you can change" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
+<div class="controls"><button class="btn run" id="run" type="button">Run</button><button class="btn dark" id="reset" type="button" hidden>Undo my changes</button><span id="state" role="status"></span></div>
+<pre class="output" id="output" tabindex="0" role="region" aria-label="Result" aria-live="polite"></pre>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>Ruby had no way to reach Stellar's contracts</h2>
+<p class="intro">Contracts arrived on Stellar mainnet in February 2024. The existing Ruby package was last released in May 2022, so it cannot call them. Ruby is also missing from Stellar's own list of SDKs.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col"><span class="hide">Feature</span></th><th scope="col">Orrery</th><th scope="col">stellar-sdk gem 0.32</th></tr></thead>
+<tbody>
+<tr><th scope="row">Read and call contracts</th><td>Yes</td><td>No</td></tr>
+<tr><th scope="row">Names a contract's errors</th><td>Yes</td><td>No</td></tr>
+<tr><th scope="row">Follow contract events</th><td>Yes</td><td>No</td></tr>
+<tr><th scope="row">Payments, trust and offers</th><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">Horizon API and SEP-10 sign in</th><td>Not yet</td><td>Yes</td></tr>
+<tr><th scope="row">Other packages it pulls in</th><td>None</td><td>Several, plus libsodium</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="tint"><div class="wrap">
+<h2>Made so mistakes do not cost money</h2>
+<div class="pairs">
+<div><h3>Reading can never look like paying</h3><p>A function that changes something raises an error when you try to read it.</p>
+<pre class="sample"><code>token.read(:transfer, from: a, to: b, amount: 5)
+# Orrery::Error: transfer changes data, so
+# reading it would do nothing.</code></pre></div>
+<div><h3>Amounts are exact</h3><p>Floats are refused, because they quietly lose small amounts.</p>
+<pre class="sample"><code>tx.payment(to: b, amount: 0.1)
+# Orrery::InvalidInput: Write 0.1 as text,
+# like "0.1".</code></pre></div>
+<div><h3>Silence is not called failure</h3><p>If no answer comes back, it says so. You are told to check before paying twice.</p>
+<pre class="sample"><code>stellar.submit(tx)
+# Orrery::OutcomeUnknown: It may still succeed,
+# so check before sending again.</code></pre></div>
+<div><h3>Refusals come with a reason</h3><p>The contract's own name for the problem, and which contract raised it.</p>
+<pre class="sample"><code>rescue Orrery::ContractError => e
+  e.name        # => :BalanceError
+  e.explanation # => "The balance is too low..."</code></pre></div>
+</div>
+</div></section>
+
+<section><div class="wrap split even">
+<div><h2>Checked against the official SDKs</h2>
+<p class="intro">Every value Orrery writes has to match what Stellar's JavaScript SDK writes, to the last byte. The Python SDK is a second opinion.</p>
+<div class="acts"><button class="btn solid" type="button" id="prove">Check real transactions now</button></div></div>
+<dl class="facts">
+<div><dt>386</dt><dd>data types compared, with 40 random values each</dd></div>
+<div><dt>202</dt><dd>transactions, signatures and addresses compared</dd></div>
+<div><dt>200</dt><dd>real mainnet transactions rebuilt in each test run</dd></div>
+</dl>
+</div></section>

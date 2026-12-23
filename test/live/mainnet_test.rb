@@ -35,8 +35,7 @@ class MainnetTest < Minitest::Test
       tx = Transaction.from_base64(item["envelopeXdr"])
       assert_equal item["envelopeXdr"], tx.to_base64 unless XDR::TransactionEnvelope.from_base64(item["envelopeXdr"]).switch == :envelope_type_tx_v0
       assert_equal item["txHash"], tx.id
-      payer = tx.is_a?(FeeBumpTransaction) ? tx.fee_source : tx.source
-      signed += 1 if tx.signed_by?(payer.base.to_s)
+      signed += 1 if tx.signed_by?(tx.payer)
       { "resultXdr" => XDR::TransactionResult, "resultMetaXdr" => XDR::TransactionMeta }.each do |field, type|
         assert_equal item[field], type.from_base64(item[field]).to_base64, "#{field} of #{item["txHash"]}"
       end
@@ -48,7 +47,8 @@ class MainnetTest < Minitest::Test
 
   def test_3_reads_events_and_interfaces
     events = STELLAR.events(ledgers: 20, limit: 200)
-    addresses = events.map(&:contract_address).uniq.first(25)
+    called = STELLAR.recent(ledgers: 10, limit: 200).filter_map { |receipt| receipt.transaction.call&.fetch(:contract) }
+    addresses = (called.map(&:to_s) + events.map(&:contract_address)).uniq.first(25)
     named = addresses.sum do |address|
       contract = STELLAR.contract(address)
       contract.spec.entries.each { |entry| assert_equal entry.to_xdr, XDR::SCSpecEntry.from_xdr(entry.to_xdr).to_xdr }
@@ -58,7 +58,7 @@ class MainnetTest < Minitest::Test
       puts "  #{address}: #{e.message}"
       0
     end
-    assert_operator named, :>, 10
+    assert_operator named, :>, 30
     puts "#{events.length} events, #{addresses.length} contracts, #{named} functions described"
   end
 

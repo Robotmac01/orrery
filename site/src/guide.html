@@ -1,0 +1,93 @@
+<div class="wrap doc">
+<aside><nav aria-label="On this page"><a href="#install">Install</a><a href="#read">Read a contract</a><a href="#call">Call a contract</a><a href="#approve">Ask others to approve</a><a href="#pay">Send a payment</a><a href="#events">Follow events</a><a href="#errors">Handle errors</a><a href="#safety">Safety</a><a href="#limits">What it does not do</a></nav></aside>
+<article>
+<h1>Guide</h1>
+<p class="lead">Every example uses Stellar mainnet, which is the default.</p>
+
+<h2 id="install">Install</h2>
+<p>Orrery needs Ruby 3.1 or newer and nothing else. Version 0.1.0 is not on RubyGems yet. Until it is, you can <a class="inline" href="/">run it in your browser</a>. Once released, this will install it:</p>
+<pre class="sample"><code>gem install orrery</code></pre>
+
+<h2 id="read">Read a contract</h2>
+<p>Print a contract's functions to see how to call them. Reading is free and needs no key.</p>
+<pre class="sample"><code>require "orrery"
+
+stellar = Orrery::Client.new
+token = stellar.contract("CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75")
+
+puts token.functions
+token.read(:decimals)          # => 7
+token.read(:balance, id: "G...")</code></pre>
+<table class="types"><caption>How Ruby values map to contract types</caption><thead><tr><th scope="col">Contract</th><th scope="col">Ruby</th></tr></thead><tbody>
+<tr><td>u32, i128 and other numbers</td><td>Integer</td></tr>
+<tr><td>address</td><td>"G...", "C..." or Orrery::Address</td></tr>
+<tr><td>symbol</td><td>:symbol</td></tr>
+<tr><td>bytes, string</td><td>String</td></tr>
+<tr><td>vec, tuple</td><td>Array</td></tr>
+<tr><td>map, struct</td><td>Hash</td></tr>
+<tr><td>enum with values</td><td>:Name or [:Name, value]</td></tr>
+<tr><td>option</td><td>the value, or nil</td></tr>
+</tbody></table>
+
+<h2 id="call">Call a contract</h2>
+<p><code>prepare</code> checks the call against the live network and tells you the result and cost. Nothing is sent until <code>submit</code>.</p>
+<pre class="sample"><code>key = Orrery::KeyPair.from_secret(ENV.fetch("STELLAR_SECRET"))
+
+call = token.prepare(:transfer,
+                     { from: key.address, to: "G...", amount: 5_000_000 },
+                     source: key.address)
+call.resource_fee   # in stroops
+receipt = call.submit(key)
+receipt.id          # look it up in any explorer</code></pre>
+
+<h2 id="approve">Ask others to approve</h2>
+<p>When someone other than the sender must agree, the call says who. Each person signs only what belongs to them.</p>
+<pre class="sample"><code>call.waiting_for      # => [#&lt;Orrery::Address G...>]
+call.authorize(their_key)
+call.submit(key)</code></pre>
+
+<h2 id="pay">Send a payment</h2>
+<p>A transaction can hold up to 100 operations. They all happen, or none do.</p>
+<pre class="sample"><code>tx = stellar.transaction(key.address, memo: "Invoice 42") do |t|
+  t.payment(to: "G...", amount: "10.5")
+  t.payment(to: "G...", amount: "3", asset: "USDC:G...")
+end
+
+tx.fee                 # the most it can cost, in stroops
+stellar.submit(tx.sign(key))</code></pre>
+<p>To let a wallet sign instead, give it <code>tx.to_base64</code> and read its answer with <code>Orrery::Transaction.from_base64</code>.</p>
+
+<h2 id="events">Follow events</h2>
+<pre class="sample"><code>token.events(topics: [:transfer], limit: 20).each do |event|
+  puts "#{event.topics[1]} sent #{event.value}"
+end</code></pre>
+
+<h2 id="errors">Handle errors</h2>
+<p>All of them descend from <code>Orrery::Error</code>.</p>
+<table class="types"><thead><tr><th scope="col">Error</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td>ContractError</td><td>The contract refused. See name, code and explanation.</td></tr>
+<tr><td>TransactionFailed</td><td>The network turned it down, with the reason in plain words.</td></tr>
+<tr><td>OutcomeUnknown</td><td>No answer in time. Look it up by transaction_hash before retrying.</td></tr>
+<tr><td>NotFound</td><td>The account or contract does not exist.</td></tr>
+<tr><td>NetworkError</td><td>No node could be reached.</td></tr>
+<tr><td>InvalidInput</td><td>An address, amount or argument is written wrongly.</td></tr>
+</tbody></table>
+
+<h2 id="safety">Safety</h2>
+<ul>
+<li>Never type a secret key into this website. It only reads and cannot send anything.</li>
+<li>In your own code, keep secret keys in environment variables. Orrery never prints them.</li>
+<li>Transactions expire after five minutes unless you choose otherwise.</li>
+<li>Every node is asked which network it serves before it is used.</li>
+<li>Automatic fees stop at 0.001 XLM per operation. Pass <code>fee:</code> to go higher.</li>
+<li>The code has not been audited by an outside firm.</li>
+</ul>
+
+<h2 id="limits">What it does not do</h2>
+<ul>
+<li>The older Horizon API, and sign in standards such as SEP-10 and SEP-45.</li>
+<li>Approvals through smart wallets with delegated signers.</li>
+<li>Two retired operations, allow trust and inflation. They can be read but not created.</li>
+</ul>
+</article>
+</div>

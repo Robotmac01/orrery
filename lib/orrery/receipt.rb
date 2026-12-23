@@ -34,9 +34,10 @@ module Orrery
 
     attr_reader :id, :result, :meta, :raw
 
-    def initialize(id, raw)
+    def initialize(id, raw, network = Network::MAINNET)
       @id = id
       @raw = raw
+      @network = network
       @result = raw["resultXdr"] && XDR::TransactionResult.from_base64(raw["resultXdr"])
       @meta = raw["resultMetaXdr"] && XDR::TransactionMeta.from_base64(raw["resultMetaXdr"])
     end
@@ -44,6 +45,11 @@ module Orrery
     def success? = raw["status"] == "SUCCESS"
     def ledger = raw["ledger"]
     def time = raw["createdAt"] && Time.at(raw["createdAt"].to_i).utc
+
+    # The transaction as it was sent.
+    def transaction
+      @transaction ||= raw["envelopeXdr"] && Transaction.from_base64(raw["envelopeXdr"], network: @network)
+    end
 
     # What was really charged, in stroops.
     def fee = result&.fee_charged

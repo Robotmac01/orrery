@@ -178,6 +178,15 @@ class NetworkTest < Minitest::Test
     refute second.key?("startLedger")
   end
 
+  def test_shows_what_a_transaction_called
+    build = TransactionBuilder.new(source: A, sequence: 1)
+    build.invoke_contract(contract: B::CONTRACT, function: :transfer, arguments: [V.address(A), V.i128(5)])
+    item = { "txHash" => "aa", "status" => "SUCCESS", "envelopeXdr" => build.build.to_base64 }
+    found = client(node(getTransactions: { "transactions" => [item] })).recent.first
+    assert_equal({ contract: Address.parse(B::CONTRACT), function: :transfer, arguments: [Address.parse(A), 5] }, found.transaction.call)
+    assert_nil TransactionBuilder.new(source: A, sequence: 1).payment(to: A, amount: "1").build.call
+  end
+
   def test_balances
     stellar = client(node)
     assert_equal "10.5", stellar.balance(A)

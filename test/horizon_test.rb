@@ -75,16 +75,20 @@ class HorizonTest < Minitest::Test
   def test_a_failed_payment_is_explained
     code = Build.result(:tx_failed, [XDR::OperationResult.new(:op_inner, XDR::OperationResultTr.new(:payment, XDR::PaymentResult.new(:payment_underfunded)))])
     answer = { "title" => "Transaction Failed", "extras" => { "result_codes" => { "transaction" => "tx_failed" }, "result_xdr" => code } }
-    error = assert_raises(TransactionFailed) { horizon { [400, answer] }.submit(payment) }
+    error = assert_raises(TransactionFailed) { horizon { |verb, *| verb == :post ? [400, answer] : [200, {}] }.submit(payment) }
     assert_includes error.message, "payment_underfunded"
   end
 
   def test_silence_after_sending_is_not_called_failure
     [NetworkError.new("lost"), 504, 503].each do |outcome|
-      horizon = horizon { outcome.is_a?(Integer) ? [outcome, {}] : [outcome] }
+      horizon = horizon do |verb, *|
+        next [200, {}] if verb == :get # The receiver, who asks for no memo.
+
+        outcome.is_a?(Integer) ? [outcome, {}] : [outcome]
+      end
       error = assert_raises(OutcomeUnknown) { horizon.submit(payment) }
       assert_equal payment.id, error.transaction_hash
-      assert_equal 1, @web.log.length, "it is not sent again on its own"
+      assert_equal 1, @web.log.count { |entry| entry.first == :post }, "it is not sent again on its own"
     end
     offline = horizon(passphrase: "Other") { [200, {}] }
     assert_instance_of NetworkError, assert_raises(NetworkError) { offline.submit(payment) }
@@ -103,5 +107,15 @@ class HorizonTest < Minitest::Test
     assert_includes paths.last, "destination_asset_type=credit_alphanum4&destination_asset_code=USD&destination_asset_issuer=#{A}&destination_amount=1.5"
     assert_raises(InvalidInput) { horizon.paths_to_receive(from: A, asset: "XLM", amount: 1.5) }
     assert_raises(InvalidInput) { horizon.account("../ledgers") }
+  end
+
+  def test_horizon_checks_for_a_needed_memo_too
+    data = { "data" => { "config.memo_required" => "MQ==" } }
+    asking = horizon { |verb, *| verb == :get ? [200, data] : [200, { "id" => "x" }] }
+    assert_raises(MemoRequired) { asking.submit(payment) }
+    refute_includes @web.log.map(&:first), :post
+    assert_equal "x", asking.submit(payment, check_memo: false)["id"]
+    missing = horizon { |verb, *| verb == :get ? [404, {}] : [200, { "id" => "x" }] }
+    assert_equal "x", missing.submit(payment)["id"]
   end
 end

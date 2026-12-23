@@ -7,6 +7,7 @@
 - Each node is asked which network it serves before its answers are used.
 - Data from the network is read with limits on length and depth. Leftover bytes, bad padding and unknown values are refused.
 - A transaction that may have been accepted is never reported as failed.
+- Money is not sent without a memo to an account that publishes that it needs one (SEP-29). Not every exchange publishes this.
 - Permissions use the format that ties a signature to one address (CAP-71), and expire after 100 ledgers.
 
 ## Sign in (SEP-10)

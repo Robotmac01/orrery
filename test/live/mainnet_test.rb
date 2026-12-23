@@ -129,6 +129,20 @@ class MainnetTest < Minitest::Test
     puts "Statement: #{statement.length} rows in one minute for #{busy[0, 6]}..., for example #{lines[1].strip[0, 60]}"
   end
 
+  # Looks for real accounts that ask for a memo among those paid with one, then
+  # tries to pay one without it. The key is new, so nothing could be sent anyway.
+  def test_a_real_account_that_needs_a_memo_is_recognised
+    paid = Horizon.new.payments(limit: 20, join: "transactions").all.first(600)
+                  .select { |item| item.dig("transaction", "memo") && item["to"].to_s.start_with?("G") }.map { |item| item["to"] }.uniq
+    keys = paid.to_h { |address| [LedgerKeys.data(address, Client::MEMO_REQUIRED), address] }
+    found = STELLAR.rpc.ledger_entries(*keys.keys).keys.first
+    skip "none of the #{paid.length} accounts just paid asks for a memo" unless found
+    key = KeyPair.random
+    tx = TransactionBuilder.new(source: key, sequence: 0).payment(to: keys[found], amount: "1").build.sign(key)
+    [STELLAR, Horizon.new].each { |way| assert_equal keys[found], assert_raises(MemoRequired) { way.submit(tx) }.address }
+    puts "Memo: #{keys[found][0, 6]}... asks for one, and a payment without it was stopped"
+  end
+
   # Treats a payment a stranger made a moment ago as if it settled an order.
   def test_the_shop_example_recognises_a_real_payment
     paid = Horizon.new.payments(limit: 20, join: "transactions").all.first(400).find do |item|

@@ -40,6 +40,18 @@ module Orrery
     end
   end
 
+  # The receiver says it cannot tell whose money this is without a memo, and the
+  # transaction has none (SEP-29). Exchanges often do this. Nothing was sent.
+  class MemoRequired < Error
+    attr_reader :address
+
+    def initialize(address)
+      @address = address
+      super("#{address} needs a memo to know who the money is for, and this transaction has none. " \
+            "Ask the receiver for it. Nothing was sent.")
+    end
+  end
+
   # The network received a transaction and turned it down, or it ran and failed.
   class TransactionFailed < Error
     attr_reader :transaction_hash, :result

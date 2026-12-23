@@ -171,6 +171,22 @@ module Orrery
     # The most this can cost, in stroops.
     def fee = tx.fee
 
+    # The accounts that must be asked whether they need a memo (SEP-29). An M
+    # address already says who the money is for.
+    # @return [Array<String>]
+    def receivers_without_memo
+      return [] unless tx.memo.switch == :memo_none
+
+      operations.filter_map do |operation|
+        value = operation.body.value
+        to = case operation.body.switch
+             when :payment, :path_payment_strict_receive, :path_payment_strict_send then Address.from_xdr(value.destination)
+             when :account_merge then Address.from_xdr(value)
+             end
+        to.to_s if to&.account?
+      end.uniq
+    end
+
     def contract_call? = operations.any? { |op| CONTRACT_OPERATIONS.include?(op.body.switch) }
 
     # The contract function this calls, or nil when it does something else.
@@ -228,6 +244,7 @@ module Orrery
 
     def fee = tx.fee
     def call = inner.call
+    def receivers_without_memo = inner.receivers_without_memo
     def fee_source = Address.from_xdr(tx.fee_source)
     def payer = fee_source.base
 

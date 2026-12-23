@@ -171,9 +171,12 @@ module Orrery
     # @return [Hash] the transaction as Horizon records it
     # @raise [TransactionFailed] with the reason in plain words
     # @raise [OutcomeUnknown] when no answer came. It may still succeed.
-    def submit(transaction)
+    # @raise [MemoRequired] when the receiver asks for a memo and there is none
+    # @param check_memo [Boolean] false sends it anyway
+    def submit(transaction, check_memo: true)
       raise InvalidInput, "Sign the transaction first" if transaction.signatures.empty?
 
+      transaction.receivers_without_memo.each { |address| raise MemoRequired, address if needs_memo?(address) } if check_memo
       server = ready_server
       answer = @http.request(:post, "#{server}/transactions", body: URI.encode_www_form(tx: transaction.to_base64),
                                                               headers: { "Content-Type" => "application/x-www-form-urlencoded" })
@@ -188,6 +191,12 @@ module Orrery
     end
 
     private
+
+    def needs_memo?(address)
+      account(address).dig("data", Client::MEMO_REQUIRED) == ["1"].pack("m0")
+    rescue NotFound
+      false # The payment itself will say that the account does not exist.
+    end
 
     def page(path, **query) = Page.new(self, get(path, **query))
 

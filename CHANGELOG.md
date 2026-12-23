@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.0
+
+- Money is no longer sent to an account that asks for a memo when there is none (SEP-29). `submit` raises
+  `Orrery::MemoRequired` before anything is sent. Pass `check_memo: false` to send it anyway.
+
 ## 0.3.0
 
 - `Orrery::PaymentLink`: links and QR codes that Stellar wallets open to pay you (SEP-7), with signing and checking.

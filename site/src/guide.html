@@ -129,6 +129,7 @@ auth.verify(token).account                # later: who is this?</code></pre>
 <tr><td>ContractError</td><td>The contract refused. See name, code and explanation.</td></tr>
 <tr><td>TransactionFailed</td><td>The network turned it down, with the reason in plain words.</td></tr>
 <tr><td>OutcomeUnknown</td><td>No answer in time. Look it up by transaction_hash before retrying.</td></tr>
+<tr><td>MemoRequired</td><td>The receiver, often an exchange, needs a memo and there is none. Nothing was sent.</td></tr>
 <tr><td>WebAuth::Rejected</td><td>The sign in broke a rule, or the wrong key signed.</td></tr>
 <tr><td>PaymentLink::Unproven</td><td>The payment link was not signed by the website it names.</td></tr>
 <tr><td>NotFound</td><td>The account or contract does not exist.</td></tr>
@@ -141,24 +142,23 @@ auth.verify(token).account                # later: who is this?</code></pre>
 <li>Never type a secret key into this website. It only reads and cannot send anything.</li>
 <li>In your own code, keep secret keys in environment variables. Orrery never prints them.</li>
 <li>Transactions expire after five minutes unless you choose otherwise.</li>
+<li>If the receiver says it needs a memo and you gave none, nothing is sent.</li>
 <li>Every node is asked which network it serves before it is used.</li>
 <li>Automatic fees stop at 0.001 XLM per operation. Pass <code>fee:</code> to go higher.</li>
 <li>The code has not been audited by an outside firm.</li>
 </ul>
 
 <h2 id="switch">Switch from stellar-sdk</h2>
-<p>Both packages can be installed together, so you can move one part at a time. Three things behave differently:</p>
+<p>Both packages can be installed together, so you can move one part at a time. Two things behave differently:</p>
 <ul>
 <li>Mainnet is the default. Pass <code>network: Orrery::Network::TESTNET</code> to practise.</li>
 <li>Transactions expire after five minutes. Pass <code>valid_for: nil</code> for never.</li>
-<li>Some exchange accounts require a memo. stellar-sdk checks this for you and Orrery does not yet, so ask for it yourself.</li>
 </ul>
 <div class="acts after"><a class="btn" rel="noopener" href="https://github.com/Robotmac01/orrery/blob/main/docs/SWITCHING.md">See every method side by side</a></div>
 
 <h2 id="limits">What it does not do</h2>
 <ul>
 <li>Federation addresses, such as name*example.com.</li>
-<li>The memo check for exchange accounts (SEP-29).</li>
 <li>SEP-45, which is sign in for smart wallets.</li>
 <li>Approvals through smart wallets with delegated signers.</li>
 <li>Two retired operations, allow trust and inflation. They can be read but not created.</li>

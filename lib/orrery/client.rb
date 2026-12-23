@@ -15,6 +15,8 @@ module Orrery
     # The most a fee is raised on its own when the network is busy: 0.001 XLM per
     # operation. Pass fee: to go higher.
     FEE_CEILING = 10_000
+    # What an account publishes when it needs a memo (SEP-29).
+    MEMO_REQUIRED = "config.memo_required"
 
     attr_reader :network, :rpc
 
@@ -75,9 +77,12 @@ module Orrery
     # @return [Receipt] when it succeeded
     # @raise [TransactionFailed] with the reason in plain words
     # @raise [OutcomeUnknown] when no answer came in time. It may still succeed.
-    def submit(transaction, timeout: 60)
+    # @raise [MemoRequired] when the receiver asks for a memo and there is none
+    # @param check_memo [Boolean] false sends it anyway
+    def submit(transaction, timeout: 60, check_memo: true)
       raise InvalidInput, "Sign the transaction first" if transaction.signatures.empty?
 
+      refuse_missing_memo(transaction) if check_memo
       send_once(transaction)
       receipt = wait_for(transaction.id, timeout: timeout)
       return receipt if receipt.success?
@@ -161,6 +166,15 @@ module Orrery
     private
 
     def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    def refuse_missing_memo(transaction)
+      asked = transaction.receivers_without_memo
+      return if asked.empty?
+
+      asked = asked.to_h { |address| [LedgerKeys.data(address, MEMO_REQUIRED), address] }
+      wanting = rpc.ledger_entries(*asked.keys).find { |_, entry| entry.data.data_value == "1" }
+      raise MemoRequired, asked.fetch(wanting.first) if wanting
+    end
 
     def send_once(transaction)
       attempts = 0

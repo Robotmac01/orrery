@@ -34,6 +34,5 @@ rake crosscheck   # compares with the official JavaScript SDK, needs Node 22
 - SEP-45 sign in, for smart wallets
 - SEP-24 deposits and withdrawals, on top of `Orrery::WebAuth`
 - Signing for smart wallets with delegated signers (CAP-71)
-- The memo check for exchange accounts (SEP-29)
 - Federation addresses (SEP-2)
 - A complete Rails example

@@ -230,4 +230,49 @@ class NetworkTest < Minitest::Test
     refute Transaction.from_base64(main.to_base64, network: Network::TESTNET).signed_by?(A)
     assert_equal 1, main.sign(B::KEY).signatures.length
   end
+
+  # A ledger where the other account asks for a memo, as exchanges do.
+  def wanting_a_memo(value = "1")
+    plain = B.ledger(accounts: { A => 41 })
+    key = LedgerKeys.data(B::OTHER.address, "config.memo_required")
+    entry = XDR::LedgerEntryData.new(:data, XDR::DataEntry.new(account_id: B::OTHER.then { |other| Address.parse(other).to_account_id },
+                                                               data_name: "config.memo_required", data_value: value, ext: XDR::DataEntryExt.new(0)))
+    node(sendTransaction: { "status" => "PENDING" }, getTransaction: { "status" => "SUCCESS", "resultXdr" => B.result(:tx_success, []) },
+         getLedgerEntries: lambda do |params, url|
+           found = plain.call(params, url)["entries"]
+           found << { "key" => key.to_base64, "xdr" => entry.to_base64 } if params["keys"].include?(key.to_base64)
+           { "entries" => found }
+         end)
+  end
+
+  def test_money_is_not_sent_without_a_memo_the_receiver_needs
+    to = B::OTHER.address
+    usd = "USD:#{A}"
+    [->(t) { t.payment(to: to, amount: "1") }, ->(t) { t.account_merge(into: to) },
+     ->(t) { t.path_payment_strict_send(to: to, send_asset: "XLM", send_amount: "1", dest_asset: usd, dest_min: "1") },
+     ->(t) { t.path_payment_strict_receive(to: to, send_asset: "XLM", send_max: "1", dest_asset: usd, dest_amount: "1") },
+     ->(t) { t.payment(to: A, amount: "1").then { t.payment(to: to, amount: "1") } }].each do |pay|
+      stellar = client(asking = wanting_a_memo)
+      tx = stellar.transaction(A, &pay).sign(B::KEY)
+      [tx, tx.fee_bump(payer: A, fee: 200).sign(B::KEY)].each do |item|
+        error = assert_raises(MemoRequired) { stellar.submit(item) }
+        assert_equal to, error.address
+      end
+      assert_equal 0, asking.calls[:sendTransaction]
+    end
+  end
+
+  def test_the_memo_check_lets_everything_else_through
+    to = B::OTHER.address
+    sent = lambda do |node, memo: nil, receiver: to, **options|
+      stellar = client(node)
+      stellar.submit(stellar.transaction(A, memo: memo) { |t| t.payment(to: receiver, amount: "1") }.sign(B::KEY), **options)
+      node.calls[:sendTransaction]
+    end
+    assert_equal 1, sent.call(wanting_a_memo, memo: 7)
+    assert_equal 1, sent.call(wanting_a_memo, receiver: Address.muxed(to, 7))
+    assert_equal 1, sent.call(wanting_a_memo, receiver: A)
+    assert_equal 1, sent.call(wanting_a_memo("0"))
+    assert_equal 1, sent.call(wanting_a_memo, check_memo: false)
+  end
 end

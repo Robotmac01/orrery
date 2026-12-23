@@ -3,15 +3,12 @@
 The `stellar-sdk` gem was last released in May 2022. Orrery covers the same ground, and adds smart contracts.
 Both can be installed at once, because they use different names, so you can move one part at a time.
 
-## Three things that behave differently
+## Two things that behave differently
 
 1. **Mainnet is the default.** `stellar-sdk` starts on the test network's passphrase. Pass
    `network: Orrery::Network::TESTNET` while you try things out.
 2. **Transactions expire after five minutes.** Before, `send_payment` made transactions that never expired.
    Pass `valid_for: nil` to keep that.
-3. **The memo check for exchanges is not done for you.** `stellar-sdk` refuses to pay an account that says it
-   requires a memo (SEP-29) when you gave none. Orrery does not check this yet, so ask for the memo yourself.
-
 ## The same thing in both
 
 | With stellar-sdk | With Orrery |
@@ -57,6 +54,5 @@ Amounts are text, such as `"0.1"`. Decimal numbers like `0.1` are refused, becau
 ## Not covered yet
 
 - Federation addresses, such as `name*example.com`
-- The SEP-29 memo check described above
 
 Something else missing? [Open an issue](https://github.com/Robotmac01/orrery/issues) and say what you use today.

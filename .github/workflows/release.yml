@@ -24,4 +24,6 @@ jobs:
       - run: gem build orrery.gemspec --output orrery.gem
       # RubyGems checks GitHub's proof of identity, so no key is stored.
       - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          owner: "259309"
       - run: gem push orrery.gem

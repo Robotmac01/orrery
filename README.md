@@ -67,7 +67,7 @@ auth.challenge(params[:account])         # they sign this
 auth.token(params[:transaction])         # and get a token
 ```
 
-It installs three small Ruby packages, `jwt`, `base64` and `tomlrb`, about SIZE in all. Nothing has to be compiled.
+It installs three small Ruby packages, `jwt`, `base64` and `tomlrb`, about 2 MB in all. Nothing has to be compiled.
 
 More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 

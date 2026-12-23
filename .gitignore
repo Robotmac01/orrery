@@ -12,3 +12,4 @@
 Gemfile.lock
 /tools/crosscheck/links.json
 /tools/crosscheck/their_links.json
+__pycache__/

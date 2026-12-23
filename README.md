@@ -139,7 +139,7 @@ tools/   the type generator and the comparison with other SDKs
 test/    tests, and test/live for mainnet
 examples/ a small shop, and a first real payment
 site/    the website, published to Cloudflare by GitHub
-docs/    how it works, video, demo script, submission
+docs/    how it works, audit scope, video, demo script, submission
 ```
 
 Help is welcome, and a second maintainer is wanted: see [CONTRIBUTING.md](CONTRIBUTING.md).

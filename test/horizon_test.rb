@@ -21,7 +21,8 @@ class HorizonTest < Minitest::Test
     end
 
     def request(verb, url, body: nil, **)
-      server, path = url.match(%r{\A(https://[^/]+)(.*)\z}).captures
+      server = url[%r{\Ahttps://[^/]+}]
+      path = url.delete_prefix(server)
       return HTTP::Answer.new(200, JSON.generate(network_passphrase: @passphrase)) if path == "/"
 
       @log << [verb, server, path, body]

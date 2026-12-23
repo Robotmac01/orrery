@@ -162,7 +162,7 @@ module Orrery
     # Follows a link Horizon gave. Only its path is used, so an answer can never
     # send you to another server.
     def follow(href)
-      uri = URI(href.sub(/\{.*\}\z/, ""))
+      uri = URI(href[/\A[^{]*/])
       read([uri.path, uri.query].compact.join("?"))
     end
 

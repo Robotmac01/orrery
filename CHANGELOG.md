@@ -1,5 +1,9 @@
 # Changes
 
+## Not released yet
+
+- On Ruby 3.1, a dishonest Horizon server could keep a program busy with a very long page link. Found by CodeQL.
+
 ## 0.4.0
 
 - Money is no longer sent to an account that asks for a memo when there is none (SEP-29). `submit` raises

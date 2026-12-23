@@ -5,6 +5,8 @@ const NODES = ["https://mainnet.sorobanrpc.com", "https://rpc.lightsail.network"
 // Everything here only reads. Sending a transaction is deliberately not possible.
 const ALLOWED = new Set(["getNetwork", "getHealth", "getVersionInfo", "getFeeStats", "getLatestLedger", "getLedgerEntries",
   "simulateTransaction", "getTransaction", "getTransactions", "getLedgers", "getEvents"]);
+// The node that answered last goes first next time, so a slow one is not waited for twice.
+let first = 0;
 const ISSUER = "https://token.actions.githubusercontent.com";
 
 const SAFE = {
@@ -63,10 +65,11 @@ async function rpc(request, url) {
     return json({ jsonrpc: "2.0", id: call?.id ?? null, error: { code: -32601, message: "This site only reads. Run Orrery on your own machine to send transactions" } });
   }
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: call.method, params: call.params });
-  for (const node of NODES) {
+  for (const node of [...NODES.slice(first), ...NODES.slice(0, first)]) {
     try {
-      const answer = await fetch(node, { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(15_000) });
+      const answer = await fetch(node, { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(6_000) });
       if (!answer.ok || !answer.headers.get("content-type")?.includes("json")) continue;
+      first = NODES.indexOf(node);
       return new Response(answer.body, { headers: { ...SAFE, "content-type": "application/json", "cache-control": "no-store" } });
     } catch { /* Try the next node. */ }
   }

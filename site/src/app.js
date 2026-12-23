@@ -22,7 +22,7 @@ recent.each do |receipt|
 end`],
   ["Explore contracts", "Finds contracts being used right now and shows what each one can do.",
 `stellar = Orrery::Client.new
-calls = stellar.recent(ledgers: 2, limit: 40, contract_calls: true)
+calls = stellar.recent(ledgers: 2, limit: 20, contract_calls: true)
                .map { |receipt| receipt.transaction.call }
 
 calls.uniq { |call| call[:contract] }.first(3).each do |call|
@@ -35,7 +35,7 @@ rescue Orrery::Error => e
 end`],
   ["Get a clear error", "Tries to move more money than an account has. This is only checked, never sent.",
 `stellar = Orrery::Client.new
-sender = stellar.recent.first.transaction.payer
+sender = stellar.recent(limit: 1).first.transaction.payer
 xlm = stellar.asset_contract("XLM")
 
 begin
@@ -57,7 +57,7 @@ xlm.events(topics: [:transfer], ledgers: 5, limit: 12).each do |event|
 end`],
   ["Price a call", "Works out what a transfer would cost before anyone signs.",
 `stellar = Orrery::Client.new
-sender = stellar.recent.first.transaction.payer
+sender = stellar.recent(limit: 1).first.transaction.payer
 puts "Balance: #{stellar.balance(sender)} XLM"
 
 call = stellar.asset_contract("XLM").prepare(

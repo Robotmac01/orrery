@@ -32,14 +32,23 @@ module Orrery
       invoke_host_function_entry_archived: "some contract data is archived and must be restored first"
     }.freeze
 
-    attr_reader :id, :result, :meta, :raw
+    attr_reader :id, :raw
 
     def initialize(id, raw, network = Network::MAINNET)
       @id = id
       @raw = raw
       @network = network
-      @result = raw["resultXdr"] && XDR::TransactionResult.from_base64(raw["resultXdr"])
-      @meta = raw["resultMetaXdr"] && XDR::TransactionMeta.from_base64(raw["resultMetaXdr"])
+    end
+
+    # The parts below are only unpacked when asked for. The last one is large, and
+    # most programs never need it.
+    def result
+      @result ||= raw["resultXdr"] && XDR::TransactionResult.from_base64(raw["resultXdr"])
+    end
+
+    # Every change the transaction made to the ledger.
+    def meta
+      @meta ||= raw["resultMetaXdr"] && XDR::TransactionMeta.from_base64(raw["resultMetaXdr"])
     end
 
     def success? = raw["status"] == "SUCCESS"

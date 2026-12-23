@@ -30,6 +30,10 @@ May 2022, so Ruby programs cannot call them. It still has over 236,000 downloads
 
 ## Use it
 
+```
+gem install orrery
+```
+
 ```ruby
 require "orrery"
 
@@ -79,7 +83,7 @@ More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 | Sending transactions | Done. On mainnet it has been tested up to the network's reply. No funded transaction has been sent yet |
 | Horizon API, SEP-10 and SEP-45 sign in | Not started |
 | Delegated approvals (CAP-71) | Can be read, not signed |
-| RubyGems release | Not yet |
+| RubyGems release | 0.1.0, first version |
 
 ## Tests
 

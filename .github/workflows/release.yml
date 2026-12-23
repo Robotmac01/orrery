@@ -1,0 +1,27 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - run: gem install rake minitest --conservative
+      - run: rake test
+      - name: The tag must match the version in the code
+        run: test "$GITHUB_REF_NAME" = "v$(ruby -Ilib -rorrery/version -e 'print Orrery::VERSION')"
+      - run: gem build orrery.gemspec --output orrery.gem
+      # RubyGems checks GitHub's proof of identity, so no key is stored.
+      - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+      - run: gem push orrery.gem

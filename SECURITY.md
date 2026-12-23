@@ -9,6 +9,16 @@
 - A transaction that may have been accepted is never reported as failed.
 - Permissions use the format that ties a signature to one address (CAP-71), and expire after 100 ledgers.
 
+## Sign in (SEP-10)
+
+- Before a visitor signs, every rule of the challenge is checked. One that could move money, or was made for another
+  website, account or network, is refused.
+- A website gives one token per challenge, and only when enough of the account's own signers have signed. If the account
+  cannot be looked up, nobody gets in.
+- Used challenges are remembered inside one process. With several, pass `used:` something they share.
+- Tokens are signed with HS256. Keep `token_secret` out of your code, and keep no money in the server's key.
+- Domain names are checked before they are looked up, but the lookup itself is left to your system.
+
 ## What you still trust
 
 - **The node.** It could hide or delay information. It cannot forge your signature. A dishonest node could simulate a
@@ -23,7 +33,7 @@ Anyone who can push to `main` can therefore change the site.
 
 ## Not done
 
-No outside audit. `rake crosscheck` uses the official JavaScript SDK, whose `axios` dependency has open advisories. It is
+No outside audit, including of sign in. `rake crosscheck` uses the official JavaScript SDK, whose `axios` dependency has open advisories. It is
 used only for testing and is not part of the package or the website. No fuzzing beyond the random values in `tools/crosscheck`.
 
 ## Reporting a problem

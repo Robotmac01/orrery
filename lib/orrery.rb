@@ -25,5 +25,11 @@ require_relative "orrery/client"
 
 # A Ruby toolkit for the Stellar network. Start with Orrery::Client.
 module Orrery
+  # Loaded when first used, together with the packages they need.
+  autoload :HTTP, "orrery/http"
+  autoload :Horizon, "orrery/horizon"
+  autoload :StellarToml, "orrery/stellar_toml"
+  autoload :WebAuth, "orrery/web_auth"
+
   def self.sha256(bytes) = Digest::SHA256.digest(bytes)
 end

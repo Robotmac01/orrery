@@ -14,12 +14,13 @@ Rake::TestTask.new(:live) do |task|
   task.pattern = "test/live/*_test.rb"
 end
 
-desc "Compare every type, transaction and signature with the official JavaScript SDK"
+desc "Compare every type, transaction, signature and sign in with the official JavaScript SDK"
 task :crosscheck do
   Dir.chdir("tools/crosscheck") do
     sh "npm install --no-audit --no-fund --silent" unless File.exist?("node_modules")
     sh "ROUNDS=40 ruby samples.rb > samples.json && node check_types.mjs samples.json"
     sh "ruby transactions.rb > transactions.json && node check_transactions.mjs transactions.json"
+    sh "ruby sign_in.rb make > sign_in.json && node check_sign_in.mjs sign_in.json theirs.json && ruby sign_in.rb read theirs.json"
   end
 end
 

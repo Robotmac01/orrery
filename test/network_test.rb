@@ -34,6 +34,12 @@ class NetworkTest < Minitest::Test
     assert_equal true, node.log.last.last["useUpgradedAuth"]
   end
 
+  def test_a_crowded_node_is_passed_over
+    crowded = ->(_, url) { url.include?("one") ? { "error" => { "code" => -32_603, "message" => "preflight queue full; retry later" } } : B.simulation(V.i128(7)) }
+    node = node(simulateTransaction: crowded)
+    assert_equal 7, client(node, nodes: %w[https://one.example https://two.example]).contract(B::CONTRACT).read(:balance, id: A)
+  end
+
   def test_a_read_can_never_pass_for_a_payment
     node = node(simulateTransaction: B.simulation(V.void, writes: [LedgerKeys.account(A)]))
     error = assert_raises(Error) { client(node).contract(B::CONTRACT).read(:transfer, from: A, to: A, amount: 1) }

@@ -40,6 +40,8 @@ module Orrery
       end
     end
 
+    BUSY = /queue full|retry later|too many requests|rate limit/i
+
     attr_reader :network, :nodes
 
     def initialize(network: Network::MAINNET, nodes: network.nodes, transport: HTTP.new)
@@ -130,6 +132,9 @@ module Orrery
       raise NetworkError, "sent something that is not an answer" unless answer.is_a?(Hash)
 
       if (error = answer["error"])
+        # A crowded node says so in an ordinary answer. Another one may have room.
+        raise NetworkError, "is too busy" if error["message"].to_s.match?(BUSY)
+
         raise RPCError.new("#{method} was refused: #{error["message"]}", code: error["code"], data: error["data"])
       end
       raise NetworkError, "sent an empty answer" unless answer["result"].is_a?(Hash)

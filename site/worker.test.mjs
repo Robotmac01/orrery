@@ -70,6 +70,8 @@ test("a slow or broken node is passed over quickly", async () => {
     assert.ok(next.ms < 200 && asked.length === 1 && asked[0] === kept, "the good node is asked first next time");
     const broken = await ask((n) => n < 3 ? new Response("no", { status: 500 }) : good());
     assert.ok(broken.status === 200 && broken.ms < 500);
+    const busy = await ask((n) => n === 1 ? Response.json({ id: 1, error: { message: "preflight queue full; retry later" } }) : good());
+    assert.match(busy.text, /good/);
     assert.equal((await ask(() => Promise.reject(new Error("down")))).status, 502);
   } finally { globalThis.fetch = real; }
 });

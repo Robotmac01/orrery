@@ -88,9 +88,11 @@ async function rpc(request, env, url) {
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: call.method, params: call.params });
   const ask = async (node) => {
     const answer = await fetch(node, { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(20_000) });
-    if (answer.ok && answer.headers.get("content-type")?.includes("json")) return { node, answer };
-    await answer.body?.cancel();
-    throw new Error("No use");
+    const text = await answer.text();
+    // A crowded node says so in an ordinary answer, always a short one.
+    const busy = text.length < 2_000 && /"error".*(queue full|retry later|too many requests|rate limit)/is.test(text);
+    if (!answer.ok || busy || !answer.headers.get("content-type")?.includes("json")) throw new Error("No use");
+    return { node, text };
   };
   // A node that is slow to answer is not waited for. The next one is asked as well, and the first good answer wins.
   const asked = [];
@@ -103,7 +105,7 @@ async function rpc(request, env, url) {
   best ??= await Promise.any(asked).catch(() => null);
   if (best) {
     first = NODES.indexOf(best.node);
-    return new Response(best.answer.body, { headers: { ...SAFE, "content-type": "application/json", "cache-control": "no-store" } });
+    return new Response(best.text, { headers: { ...SAFE, "content-type": "application/json", "cache-control": "no-store" } });
   }
   return json({ error: "No Stellar node answered" }, 502);
 }

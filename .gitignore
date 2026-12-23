@@ -2,6 +2,8 @@
 /tools/crosscheck/package-lock.json
 /tools/crosscheck/samples.json
 /tools/crosscheck/transactions.json
+/tools/crosscheck/sign_in.json
+/tools/crosscheck/theirs.json
 *.gem
 /site/dist
 /site/node_modules

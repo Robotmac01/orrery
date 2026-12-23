@@ -19,9 +19,15 @@ jobs:
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ matrix.ruby }}
-      - run: gem install rake minitest --conservative
-      - run: rake test
-      - run: gem build orrery.gemspec
+          bundler-cache: true
+      - run: bundle exec rake test
+      - run: gem build orrery.gemspec --output orrery.gem
+      - name: Everything it installs stays under 30 MB
+        run: |
+          gem install ./orrery.gem --install-dir "$RUNNER_TEMP/gems" --no-document
+          size=$(du -sk "$RUNNER_TEMP/gems/gems" | cut -f1)
+          ls "$RUNNER_TEMP/gems/gems" && echo "$size KB in all"
+          test "$size" -lt 30720
   crosscheck:
     runs-on: ubuntu-latest
     steps:
@@ -29,10 +35,11 @@ jobs:
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.4"
+          bundler-cache: true
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - run: rake crosscheck
+      - run: bundle exec rake crosscheck
       - run: pip install stellar-sdk==17.1.0 && python3 tools/crosscheck/check_types.py tools/crosscheck/samples.json
   mainnet:
     runs-on: ubuntu-latest
@@ -41,8 +48,8 @@ jobs:
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.4"
-      - run: gem install minitest --conservative
-      - run: rake live
+          bundler-cache: true
+      - run: bundle exec rake live
   published:
     runs-on: ubuntu-latest
     steps:

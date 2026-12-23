@@ -1,6 +1,7 @@
 # Orrery
 
-A Ruby toolkit for the Stellar network. It calls smart contracts, builds and signs transactions, and follows events.
+A Ruby toolkit for the Stellar network. It calls smart contracts, builds and signs transactions,
+follows events, reads the network's history, and signs people in with their Stellar account.
 
 Live: https://orrery.mobin-api.workers.dev (runs this code in your browser, on mainnet)  
 Video: https://orrery.mobin-api.workers.dev/video (75 seconds)  
@@ -23,7 +24,7 @@ Award category: SDKs
 1. Open the site and run the first example.
 2. Change the code. For example, replace `:symbol` with `:name`. Run it again.
 3. Open **Get a clear error** and run it.
-4. Clone the repository and run `rake test`. It needs only `rake` and `minitest`, which come with most Ruby installs.
+4. Clone the repository, then run `bundle install` and `rake test`.
 5. Run `rake live`. It needs no key and no money.
 
 ## The problem
@@ -53,7 +54,20 @@ call.resource_fee                        # known before anything is sent
 call.submit(key)
 ```
 
-The package is a 62 KB download with no dependencies, and loads in about 16 ms.
+```ruby
+# Years of history, which nodes drop after a week
+Orrery::Horizon.new.payments(account: "G...").all.first(500)
+
+# Sign in to a service with SEP-10
+token = Orrery::WebAuth.at("example.com").sign_in(key)
+
+# Or let people sign in to yours
+auth = Orrery::WebAuth::Server.new(key: key, home_domain: "example.com", token_secret: ENV.fetch("TOKEN_SECRET"))
+auth.challenge(params[:account])         # they sign this
+auth.token(params[:transaction])         # and get a token
+```
+
+It installs three small Ruby packages, `jwt`, `base64` and `tomlrb`, about SIZE in all. Nothing has to be compiled.
 
 More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 
@@ -64,6 +78,8 @@ More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 | Contract calls with functions and types read from the contract | `lib/orrery/contract.rb`, `spec.rb` |
 | Approvals from other accounts | `lib/orrery/auth.rb` |
 | 25 operations, memos, fee bumps, time limits | `lib/orrery/operations.rb`, `transaction.rb` |
+| History, order books, paths and sending through Horizon | `lib/orrery/horizon.rb` |
+| Sign in with SEP-10, as a visitor or as a website | `lib/orrery/web_auth.rb` |
 | Failures explained in plain words | `lib/orrery/receipt.rb`, `errors.rb` |
 | Several nodes, each checked to be on the right network | `lib/orrery/rpc.rb` |
 | Every ledger, transaction and contract data type | `lib/orrery/xdr/` |
@@ -76,6 +92,8 @@ More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 - `getEvents` and `getTransactions` follow the network: `client.rb`
 - `getFeeStats` picks a fair fee: `client.rb`
 - The `contractspecv0` section of a contract's code supplies its interface: `spec.rb`
+- Horizon serves history, order books and paths: `horizon.rb`
+- SEP-10 and SEP-1 sign people in: `web_auth.rb`, `stellar_toml.rb`
 - The data types are generated from Stellar's own definition files: `tools/generate_xdr.rb`
 
 ## What runs where
@@ -96,15 +114,16 @@ Your program                         The website
 | Reading contracts, events, accounts | Done, tested on mainnet |
 | Building and signing transactions | Done, identical to the official SDKs |
 | Sending transactions | Done. On mainnet it has been tested up to the network's reply. No funded transaction has been sent yet |
-| Horizon API, SEP-10 and SEP-45 sign in | Not started |
+| Horizon API and SEP-10 sign in | Done, tested on mainnet and against the JavaScript SDK |
+| SEP-45 sign in, for smart wallets | Not started |
 | Delegated approvals (CAP-71) | Can be read, not signed |
-| RubyGems release | 0.1.0, first version |
+| RubyGems release | 0.2.0 |
 
 ## Tests
 
 `rake test` covers signing against the published standard, address checks, hostile data, retries, timeouts, nodes on
 the wrong network and refused calls. It uses a scripted node to cause those failures. `rake crosscheck` compares 386
-data types and 202 transactions, hashes, signatures and addresses with the JavaScript SDK. `rake live` uses mainnet
+data types, 202 transactions, hashes, signatures and addresses, and 21 sign ins with the JavaScript SDK. `rake live` uses mainnet
 only. All three run on GitHub, on Ruby 3.1 to 4.0.
 
 ## Layout

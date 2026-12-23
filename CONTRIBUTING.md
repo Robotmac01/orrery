@@ -18,18 +18,20 @@ To start, send one useful change, then open an issue titled "Maintainer".
 ## Making a change
 
 ```
-rake test         # no setup, no network
+bundle install    # once
+rake test         # no network
 rake live         # reads mainnet, needs no key
 rake crosscheck   # compares with the official JavaScript SDK, needs Node 22
 ```
 
 - A fix comes with a test that fails without it.
 - Do not edit `lib/orrery/xdr/generated.rb`. Change `tools/generate_xdr.rb`, then run `rake xdr`.
-- No new dependencies in the package.
+- A new dependency needs a strong reason. All of them together must stay under 30 MB, which is checked on every push.
 - Never put a secret key in an issue, a test or a commit.
 
 ## Good first changes
 
-- SEP-10 sign in
+- SEP-45 sign in, for smart wallets
+- SEP-24 deposits and withdrawals, on top of `Orrery::WebAuth`
 - Signing for smart wallets with delegated signers (CAP-71)
 - Examples for Rails

@@ -1,11 +1,11 @@
 <div class="wrap doc">
-<aside><nav aria-label="On this page"><a href="#install">Install</a><a href="#read">Read a contract</a><a href="#call">Call a contract</a><a href="#approve">Ask others to approve</a><a href="#pay">Send a payment</a><a href="#events">Follow events</a><a href="#errors">Handle errors</a><a href="#safety">Safety</a><a href="#limits">What it does not do</a></nav></aside>
+<aside><nav aria-label="On this page"><a href="#install">Install</a><a href="#read">Read a contract</a><a href="#call">Call a contract</a><a href="#approve">Ask others to approve</a><a href="#pay">Send a payment</a><a href="#events">Follow events</a><a href="#history">Read history</a><a href="#signin">Sign in with Stellar</a><a href="#errors">Handle errors</a><a href="#safety">Safety</a><a href="#limits">What it does not do</a></nav></aside>
 <article>
 <h1>Guide</h1>
 <p class="lead">Every example uses Stellar mainnet, which is the default.</p>
 
 <h2 id="install">Install</h2>
-<p>Orrery needs Ruby 3.1 or newer and nothing else. It is a 62 KB download. The 5 MB on the front page is Ruby itself, which your computer already has.</p>
+<p>Orrery needs Ruby 3.1 or newer. It brings three small Ruby packages with it, about SIZE in all, and nothing has to be compiled. The 5 MB on the front page is Ruby itself, which your computer already has.</p>
 <pre class="sample"><code>gem install orrery</code></pre>
 <div class="acts after"><a class="btn" rel="noopener" href="https://rubygems.org/gems/orrery">See it on RubyGems</a></div>
 
@@ -63,12 +63,40 @@ stellar.submit(tx.sign(key))</code></pre>
   puts "#{event.topics[1]} sent #{event.value}"
 end</code></pre>
 
+<h2 id="history">Read history</h2>
+<p>Nodes keep about a week. Horizon keeps everything. Lists come in pages, and <code>all</code> fetches the next one when you need it.</p>
+<pre class="sample"><code>horizon = Orrery::Horizon.new
+
+horizon.payments(account: "G...").all.first(500).each do |payment|
+  puts "#{payment["created_at"]} #{payment["amount"]}"
+end
+
+horizon.order_book(selling: "XLM", buying: "USDC:G...")
+horizon.paths_to_receive(from: "G...", asset: "USDC:G...", amount: "10")</code></pre>
+
+<h2 id="signin">Sign in with Stellar</h2>
+<p>People prove who they are by signing a transaction that can never run. This is the SEP-10 standard.</p>
+<pre class="sample"><code># Sign in to a service. Every rule is checked before you sign.
+token = Orrery::WebAuth.at("example.com").sign_in(key)</code></pre>
+<p>To offer it on your own website, publish the server key as <code>SIGNING_KEY</code> in your stellar.toml and answer two requests.</p>
+<pre class="sample"><code>auth = Orrery::WebAuth::Server.new(
+  key: Orrery::KeyPair.from_secret(ENV.fetch("SIGN_IN_KEY")),
+  home_domain: "example.com",
+  token_secret: ENV.fetch("TOKEN_SECRET")
+)
+
+auth.challenge(params[:account])          # GET: send this as JSON
+auth.token(params[:transaction])          # POST: send { token: ... }
+auth.verify(token).account                # later: who is this?</code></pre>
+<p>Each challenge works once. If your website runs in several processes, pass <code>used:</code> something they share.</p>
+
 <h2 id="errors">Handle errors</h2>
 <p>All of them descend from <code>Orrery::Error</code>.</p>
 <table class="types"><thead><tr><th scope="col">Error</th><th scope="col">Meaning</th></tr></thead><tbody>
 <tr><td>ContractError</td><td>The contract refused. See name, code and explanation.</td></tr>
 <tr><td>TransactionFailed</td><td>The network turned it down, with the reason in plain words.</td></tr>
 <tr><td>OutcomeUnknown</td><td>No answer in time. Look it up by transaction_hash before retrying.</td></tr>
+<tr><td>WebAuth::Rejected</td><td>The sign in broke a rule, or the wrong key signed.</td></tr>
 <tr><td>NotFound</td><td>The account or contract does not exist.</td></tr>
 <tr><td>NetworkError</td><td>No node could be reached.</td></tr>
 <tr><td>InvalidInput</td><td>An address, amount or argument is written wrongly.</td></tr>
@@ -86,7 +114,7 @@ end</code></pre>
 
 <h2 id="limits">What it does not do</h2>
 <ul>
-<li>The older Horizon API, and sign in standards such as SEP-10 and SEP-45.</li>
+<li>SEP-45, which is sign in for smart wallets.</li>
 <li>Approvals through smart wallets with delegated signers.</li>
 <li>Two retired operations, allow trust and inflation. They can be read but not created.</li>
 </ul>

@@ -90,4 +90,42 @@ class MainnetTest < Minitest::Test
     assert_includes error.message, "tx_no_account"
     puts "Sent and refused as expected: #{error.message}"
   end
+
+  def test_7_horizon_and_the_nodes_agree
+    horizon = Horizon.new
+    records = horizon.transactions(limit: 50).select { |record| record["successful"] }
+    records.each { |record| assert_equal record["hash"], Transaction.from_base64(record["envelope_xdr"]).id }
+    # The issuer of USDC rarely sends anything, so both answers are about the same moment.
+    issuer = USDC.split(":").last
+    assert_equal STELLAR.account(issuer).sequence.to_s, horizon.account(issuer)["sequence"]
+    history = horizon.payments(account: issuer, limit: 10).all.first(25).to_a
+    assert_equal 25, history.map { |record| record["id"] }.uniq.length
+    books = horizon.order_book(selling: "XLM", buying: USDC)
+    assert_operator books["bids"].first["price"].to_f, :>, 0
+    error = assert_raises(TransactionFailed) do
+      key = KeyPair.random
+      horizon.submit(TransactionBuilder.new(source: key, sequence: 0).payment(to: key.address, amount: "1").build.sign(key))
+    end
+    assert_includes error.message, "tx_no_account"
+    puts "Horizon: #{records.length} transactions rebuilt, 25 payments over several pages, a payment refused as expected"
+  end
+
+  # Signs in to a real service with a key made a moment ago. No account or money
+  # is involved. Services come and go, so any one of these is enough.
+  def test_8_signs_in_to_a_real_service
+    services = %w[mykobo.co ultracapital.xyz anclap.com cowrie.exchange clickpesa.com connect.clickpesa.com ntokens.com]
+    key = KeyPair.random
+    done = services.find do |domain|
+      token = WebAuth.at(domain).sign_in(key)
+      require "jwt"
+      claims, = JWT.decode(token, nil, false)
+      assert claims["sub"].start_with?(key.address)
+      puts "Signed in to #{domain} on mainnet as #{key.address[0, 6]}..., token from #{claims["iss"]}"
+      true
+    rescue Error, JWT::DecodeError => e
+      puts "  #{domain}: #{e.message}"
+      false
+    end
+    assert done, "No service could be reached to sign in to"
+  end
 end

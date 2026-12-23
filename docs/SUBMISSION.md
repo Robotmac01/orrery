@@ -7,7 +7,7 @@ Category: SDKs. Rules: https://scf-public-goods-maintenance.github.io/public-goo
 | Open source | MIT license, https://github.com/Robotmac01/orrery |
 | Free for everyone | No key, no account, no paid part |
 | Value across the ecosystem | **Weak.** Published, but no project is known to use it yet |
-| Transparent maintenance | Tests on five Ruby versions, comparison with two SDKs and a mainnet run every Monday |
+| Transparent maintenance | Tests on five Ruby versions, comparison with two SDKs, a 30 MB limit on everything installed, and a mainnet run every Monday |
 | More than one maintainer | **Missing.** Call for a second maintainer in `CONTRIBUTING.md` |
 
 New projects open a "New PG Proposal" issue, which needs at least three thumbs up and a week of discussion.

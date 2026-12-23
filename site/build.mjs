@@ -30,12 +30,13 @@ const names = {
 names.__RUNNER__ = asset("runner.js", js, src("runner.js").replace(/__\w+__/g, (key) => names[key]));
 const app = asset("app.js", js, src("app.js").replace("__RUNNER__", names.__RUNNER__));
 
+const ruby = asset("ruby.svg", "image/svg+xml", src("ruby.svg"));
 const film = asset("orrery.mp4", "video/mp4", read("../docs/orrery.mp4"));
 const poster = asset("poster.png", "image/png", read("src/poster.png"));
 const words = asset("video.vtt", "text/vtt; charset=utf-8", src("video.vtt"));
 
 const page = (file, title, description, here) => files.set(file, { type: "text/html; charset=utf-8", content: Buffer.from(fill(src("layout.html"), {
-  title, description, sans, css, stellar: src("stellar.svg.txt").trim(), body: fill(src(file), { film, poster, words }),
+  title, description, sans, css, ruby, stellar: src("stellar.svg.txt").trim(), body: fill(src(file), { film, poster, words, ruby }),
   home: here === "home" ? ' aria-current="page"' : "", guide: here === "guide" ? ' aria-current="page"' : "",
   script: `<script src="/a/${app}" defer></script>`,
 })) });

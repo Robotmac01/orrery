@@ -1,11 +1,11 @@
 <div class="wrap doc">
-<aside><nav aria-label="On this page"><a href="#install">Install</a><a href="#read">Read a contract</a><a href="#call">Call a contract</a><a href="#approve">Ask others to approve</a><a href="#pay">Send a payment</a><a href="#events">Follow events</a><a href="#history">Read history</a><a href="#signin">Sign in with Stellar</a><a href="#errors">Handle errors</a><a href="#safety">Safety</a><a href="#limits">What it does not do</a></nav></aside>
+<aside><nav aria-label="On this page"><a href="#install">Install</a><a href="#read">Read a contract</a><a href="#call">Call a contract</a><a href="#approve">Ask others to approve</a><a href="#pay">Send a payment</a><a href="#request">Ask to be paid</a><a href="#events">Follow events</a><a href="#history">Read history</a><a href="#statement">Make a statement</a><a href="#signin">Sign in with Stellar</a><a href="#errors">Handle errors</a><a href="#safety">Safety</a><a href="#limits">What it does not do</a></nav></aside>
 <article>
 <h1>Guide</h1>
 <p class="lead">Every example uses Stellar mainnet, which is the default.</p>
 
 <h2 id="install">Install</h2>
-<p>Orrery needs Ruby 3.1 or newer. It brings three small Ruby packages with it, about 2 MB in all, and nothing has to be compiled. The 5 MB on the front page is Ruby itself, which your computer already has.</p>
+<p>Orrery needs Ruby 3.1 or newer. It brings seven small Ruby packages with it, about 5 MB in all, and nothing has to be compiled. The 5 MB on the front page is Ruby itself, which your computer already has.</p>
 <pre class="sample"><code>gem install orrery</code></pre>
 <div class="acts after"><a class="btn" rel="noopener" href="https://rubygems.org/gems/orrery">See it on RubyGems</a></div>
 
@@ -58,6 +58,17 @@ tx.fee                 # the most it can cost, in stroops
 stellar.submit(tx.sign(key))</code></pre>
 <p>To let a wallet sign instead, give it <code>tx.to_base64</code> and read its answer with <code>Orrery::Transaction.from_base64</code>.</p>
 
+<h2 id="request">Ask to be paid</h2>
+<p>Make a link or QR code that opens in a Stellar wallet with everything filled in. This is the SEP-7 standard.</p>
+<pre class="sample"><code>link = Orrery::PaymentLink.new(to: "G...", amount: "10.5",
+                               asset: "USDC:G...", memo: "Invoice 42")
+link.to_s                          # "web+stellar:pay?destination=G..."
+link.svg                           # a QR code for a web page
+File.binwrite("pay.png", link.png) # or as a picture</code></pre>
+<p>Sign it so that wallets can show it came from your website. When you read someone else's link, <code>verify</code> checks that.</p>
+<pre class="sample"><code>link.sign(key, domain: "example.com")
+Orrery::PaymentLink.parse(text).verify   # =&gt; "example.com"</code></pre>
+
 <h2 id="events">Follow events</h2>
 <pre class="sample"><code>token.events(topics: [:transfer], limit: 20).each do |event|
   puts "#{event.topics[1]} sent #{event.value}"
@@ -73,6 +84,14 @@ end
 
 horizon.order_book(selling: "XLM", buying: "USDC:G...")
 horizon.paths_to_receive(from: "G...", asset: "USDC:G...", amount: "10")</code></pre>
+
+<h2 id="statement">Make a statement</h2>
+<p>List what an account received and sent, then open it in Excel or Google Sheets.</p>
+<pre class="sample"><code>statement = horizon.statement(account: "G...", since: "2026-01-01")
+statement.totals                   # exact, for each asset
+File.write("statement.csv", statement.to_csv)</code></pre>
+<p>For an account with many payments, add <code>memos: false</code> to make it much quicker.</p>
+<p>It covers payments, not fees or trades from open offers, so it does not add up to your balance on its own.</p>
 
 <h2 id="signin">Sign in with Stellar</h2>
 <p>People prove who they are by signing a transaction that can never run. This is the SEP-10 standard.</p>
@@ -97,6 +116,7 @@ auth.verify(token).account                # later: who is this?</code></pre>
 <tr><td>TransactionFailed</td><td>The network turned it down, with the reason in plain words.</td></tr>
 <tr><td>OutcomeUnknown</td><td>No answer in time. Look it up by transaction_hash before retrying.</td></tr>
 <tr><td>WebAuth::Rejected</td><td>The sign in broke a rule, or the wrong key signed.</td></tr>
+<tr><td>PaymentLink::Unproven</td><td>The payment link was not signed by the website it names.</td></tr>
 <tr><td>NotFound</td><td>The account or contract does not exist.</td></tr>
 <tr><td>NetworkError</td><td>No node could be reached.</td></tr>
 <tr><td>InvalidInput</td><td>An address, amount or argument is written wrongly.</td></tr>

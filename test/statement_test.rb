@@ -65,6 +65,8 @@ class StatementTest < Minitest::Test
     assert_includes @log.last, "join=transactions"
     assert_equal %w[6 5], horizon(list).statement(account: A, since: Time.utc(2026, 3, 5)).map(&:amount)
     assert_raises(InvalidInput) { horizon(list).statement(account: A, since: "last week") }
+    horizon(list).statement(account: A, since: "2026-03-04", memos: false)
+    refute_includes @log.last, "join"
   end
 
   def test_the_amount_of_a_merged_account_is_looked_up

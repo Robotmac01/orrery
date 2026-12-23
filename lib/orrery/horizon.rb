@@ -140,11 +140,14 @@ module Orrery
     #
     # @param since [Time, Date, String] such as "2026-01-01", in UTC
     # @param before [Time, Date, String, nil] nil for now
+    # @param memos [Boolean] false is much quicker for busy accounts
     # @return [Statement]
-    def statement(account:, since:, before: nil)
+    def statement(account:, since:, before: nil, memos: true)
       first = moment(since)
       last = before && moment(before)
-      records = payments(account: Address.parse(account).base, limit: 200, join: "transactions").all
+      # Horizon only gives memos with the whole transaction, up to a megabyte each.
+      size = memos ? { limit: 20, join: "transactions" } : { limit: 200 }
+      records = payments(account: Address.parse(account).base, **size).all
       records = records.take_while { |record| Time.iso8601(record["created_at"]) >= first }
       records = records.reject { |record| Time.iso8601(record["created_at"]) >= last } if last
       Statement.new(account, records, horizon: self)

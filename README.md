@@ -1,7 +1,7 @@
 # Orrery
 
 A Ruby toolkit for the Stellar network. It calls smart contracts, builds and signs transactions,
-follows events, reads the network's history, and signs people in with their Stellar account.
+follows events, reads history, signs people in, and makes payment links with QR codes.
 
 Live: https://orrery.mobin-api.workers.dev (runs this code in your browser, on mainnet)  
 Video: https://orrery.mobin-api.workers.dev/video (75 seconds)  
@@ -16,7 +16,7 @@ Award category: SDKs
 | It works on mainnet | Open the site and press **Run this code** |
 | Its bytes, hashes and signatures are right | On the site, press **Check real transactions now** |
 | It matches the official JavaScript SDK | `rake crosscheck` (needs Node 22) |
-| It also matches the Python SDK, on every push | The `crosscheck` job in [checks](https://github.com/Robotmac01/orrery/actions/workflows/ci.yml) |
+| It also matches the Python SDK | The `crosscheck` job in [checks](https://github.com/Robotmac01/orrery/actions/workflows/ci.yml), on every push |
 | It rebuilds what people really sent | `rake live` |
 
 ## For reviewers
@@ -52,11 +52,12 @@ key  = Orrery::KeyPair.from_secret(ENV.fetch("STELLAR_SECRET"))
 call = usdc.prepare(:transfer, { from: key.address, to: "G...", amount: 5_000_000 }, source: key.address)
 call.resource_fee                        # known before anything is sent
 call.submit(key)
-```
 
-```ruby
 # Years of history, which nodes drop after a week
 Orrery::Horizon.new.payments(account: "G...").all.first(500)
+
+# A QR code that wallets scan to pay you
+File.binwrite("pay.png", Orrery::PaymentLink.new(to: "G...", amount: "10.5", memo: "Invoice 42").png)
 
 # Sign in to a service with SEP-10
 token = Orrery::WebAuth.at("example.com").sign_in(key)
@@ -67,9 +68,8 @@ auth.challenge(params[:account])         # they sign this
 auth.token(params[:transaction])         # and get a token
 ```
 
-It installs three small Ruby packages, `jwt`, `base64` and `tomlrb`, about 2 MB in all. Nothing has to be compiled.
-
-More in the [guide](https://orrery.mobin-api.workers.dev/guide).
+It installs seven small Ruby packages, about 5 MB in all: `jwt`, `base64`, `tomlrb`, `csv`, `rqrcode`, `rqrcode_core` and
+`chunky_png`. Nothing has to be compiled. More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 
 ## Features
 
@@ -80,6 +80,8 @@ More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 | 25 operations, memos, fee bumps, time limits | `lib/orrery/operations.rb`, `transaction.rb` |
 | History, order books, paths and sending through Horizon | `lib/orrery/horizon.rb` |
 | Sign in with SEP-10, as a visitor or as a website | `lib/orrery/web_auth.rb` |
+| Payment links and QR codes, signed and checked (SEP-7) | `lib/orrery/payment_link.rb` |
+| Account statements for spreadsheets | `lib/orrery/statement.rb` |
 | Failures explained in plain words | `lib/orrery/receipt.rb`, `errors.rb` |
 | Several nodes, each checked to be on the right network | `lib/orrery/rpc.rb` |
 | Every ledger, transaction and contract data type | `lib/orrery/xdr/` |
@@ -115,15 +117,16 @@ Your program                         The website
 | Building and signing transactions | Done, identical to the official SDKs |
 | Sending transactions | Done. On mainnet it has been tested up to the network's reply. No funded transaction has been sent yet |
 | Horizon API and SEP-10 sign in | Done, tested on mainnet and against the JavaScript SDK |
+| Payment links, QR codes and statements | Done. Links and QR codes checked with JavaScript libraries, not yet with a wallet on a phone |
 | SEP-45 sign in, for smart wallets | Not started |
 | Delegated approvals (CAP-71) | Can be read, not signed |
-| RubyGems release | 0.2.0 |
+| RubyGems release | 0.3.0 |
 
 ## Tests
 
 `rake test` covers signing against the published standard, address checks, hostile data, retries, timeouts, nodes on
 the wrong network and refused calls. It uses a scripted node to cause those failures. `rake crosscheck` compares 386
-data types, 202 transactions, hashes, signatures and addresses, and 21 sign ins with the JavaScript SDK. `rake live` uses mainnet
+data types, 202 transactions, hashes, signatures and addresses, 21 sign ins and 6 payment links with the JavaScript SDK. `rake live` uses mainnet
 only. All three run on GitHub, on Ruby 3.1 to 4.0.
 
 ## Layout
@@ -133,7 +136,7 @@ lib/     the toolkit
 xdr/     Stellar's data definitions, unchanged
 tools/   the type generator and the comparison with other SDKs
 test/    tests, and test/live for mainnet
-examples/ a first real payment, step by step
+examples/ a first real payment
 site/    the website, published to Cloudflare by GitHub
 docs/    how it works, video, demo script, submission
 ```

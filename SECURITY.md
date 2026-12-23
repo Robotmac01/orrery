@@ -19,6 +19,12 @@
 - Tokens are signed with HS256. Keep `token_secret` out of your code, and keep no money in the server's key.
 - Domain names are checked before they are looked up, but the lookup itself is left to your system.
 
+## Payment links and statements
+
+- Reading a payment link proves nothing about who made it. Only `verify` does, by asking the website the link names.
+- Links that repeat a field, or hold anything after the signature, are refused.
+- Anyone can send a memo to an account. In a CSV file, one that a spreadsheet could run as a formula is made plain text.
+
 ## What you still trust
 
 - **The node.** It could hide or delay information. It cannot forge your signature. A dishonest node could simulate a

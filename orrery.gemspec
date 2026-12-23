@@ -9,7 +9,7 @@ Gem::Specification.new do |spec|
   spec.summary = "Ruby toolkit for the Stellar network, with smart contracts"
   spec.description = "Read and call Stellar smart contracts, build and sign transactions, and follow events. " \
                      "Contract functions, types and error names are read from the contract itself. " \
-                     "Reads history from Horizon, and signs people in with SEP-10."
+                     "Reads history from Horizon, signs people in with SEP-10, and makes payment links with QR codes."
   spec.homepage = "https://orrery.mobin-api.workers.dev"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1"

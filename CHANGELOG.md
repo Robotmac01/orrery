@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.0
+
+- `Orrery::PaymentLink`: links and QR codes that Stellar wallets open to pay you (SEP-7), with signing and checking.
+- `Orrery::Horizon#statement`: what an account received and sent in a period, with exact totals and a CSV file for spreadsheets.
+- Three packages more: `rqrcode`, with the two it brings, and `csv`, which newer Rubies no longer load on their own. Seven in all.
+
 ## 0.2.0
 
 - `Orrery::Horizon`: history, accounts, payments, order books, paths and sending, with pages that lead on to the next.

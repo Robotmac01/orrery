@@ -112,14 +112,20 @@ class MainnetTest < Minitest::Test
 
   def test_9_makes_a_statement_of_a_busy_account
     horizon = Horizon.new
-    busy = horizon.payments(limit: 100).filter_map { |record| record["from"] }.tally.max_by(&:last).first
-    since = Time.now - 600
-    statement = horizon.statement(account: busy, since: since)
+    # A minute that is already over, so both answers are about the same payments.
+    since = Time.now - 90
+    before = Time.now - 30
+    active = horizon.payments(limit: 200).filter_map { |record| record["from"] }.tally.sort_by(&:last).reverse.map(&:first)
+    quick = active.first(10).lazy.map { |one| horizon.statement(account: one, since: since, before: before, memos: false) }.find(&:any?)
+    assert quick, "nobody was active"
+    busy = quick.account
+    statement = horizon.statement(account: busy, since: since, before: before)
+    assert_equal statement.map(&:transaction), quick.map(&:transaction)
     refute_empty statement.rows
-    assert(statement.all? { |row| row.time >= since })
+    assert(statement.all? { |row| row.time >= since && row.time < before })
     lines = statement.to_csv.lines
     assert_operator lines.length, :>, statement.length
-    puts "Statement: #{statement.length} rows in ten minutes for #{busy[0, 6]}..., for example #{lines[1].strip[0, 60]}"
+    puts "Statement: #{statement.length} rows in one minute for #{busy[0, 6]}..., for example #{lines[1].strip[0, 60]}"
   end
 
   # Signs in to a real service with a key made a moment ago. No account or money

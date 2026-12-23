@@ -68,4 +68,10 @@ jobs:
           site = Orrery::WebAuth::Server.new(key: key, home_domain: "example.com", token_secret: "0" * 32)
           visitor = Orrery::KeyPair.random
           signed = Orrery::Transaction.from_base64(site.challenge(visitor)["transaction"]).sign(visitor)
-          puts "Sign in works: #{site.verify(site.token(signed.to_base64)).account == visitor.address}"'
+          puts "Sign in works: #{site.verify(site.token(signed.to_base64)).account == visitor.address}"
+          link = Orrery::PaymentLink.new(to: key, amount: "10.5", memo: "Invoice 42")
+          puts "QR code: #{link.png.bytesize} bytes, link read back: #{Orrery::PaymentLink.parse(link.to_s) == link}"
+          horizon = Orrery::Horizon.new
+          someone = horizon.payments(limit: 50).filter_map { |record| record["from"] }.first
+          rows = horizon.statement(account: someone, since: Time.now - 60, memos: false)
+          puts "Statement: #{rows.to_csv.lines.length} lines"'

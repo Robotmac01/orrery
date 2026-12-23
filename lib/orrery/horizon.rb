@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "time"
 require "uri"
 require_relative "http"
 
@@ -135,6 +136,20 @@ module Orrery
         .dig("_embedded", "records")
     end
 
+    # What an account received and sent in a period, newest first.
+    #
+    # @param since [Time, Date, String] such as "2026-01-01", in UTC
+    # @param before [Time, Date, String, nil] nil for now
+    # @return [Statement]
+    def statement(account:, since:, before: nil)
+      first = moment(since)
+      last = before && moment(before)
+      records = payments(account: Address.parse(account).base, limit: 200, join: "transactions").all
+      records = records.take_while { |record| Time.iso8601(record["created_at"]) >= first }
+      records = records.reject { |record| Time.iso8601(record["created_at"]) >= last } if last
+      Statement.new(account, records, horizon: self)
+    end
+
     # Any other address, such as get("/trade_aggregations", base_asset_type: "native", ...).
     def get(path, **query)
       pairs = query.compact
@@ -172,6 +187,16 @@ module Orrery
     private
 
     def page(path, **query) = Page.new(self, get(path, **query))
+
+    # A day without a time zone means that day in UTC, on every computer.
+    def moment(value)
+      return value if value.is_a?(Time)
+      return Time.utc(*value.to_s.split("-").map(&:to_i)) if value.to_s.match?(/\A\d{4}-\d\d-\d\d\z/)
+
+      Time.iso8601(value.to_s)
+    rescue ArgumentError
+      raise InvalidInput, "#{value.inspect} is not a date. Write it like \"2026-01-31\"."
+    end
 
     def escape(value) = URI.encode_www_form_component(value.to_s)
 

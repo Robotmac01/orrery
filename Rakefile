@@ -21,6 +21,7 @@ task :crosscheck do
     sh "ROUNDS=40 ruby samples.rb > samples.json && node check_types.mjs samples.json"
     sh "ruby transactions.rb > transactions.json && node check_transactions.mjs transactions.json"
     sh "ruby sign_in.rb make > sign_in.json && node check_sign_in.mjs sign_in.json theirs.json && ruby sign_in.rb read theirs.json"
+    sh "ruby payment_links.rb make > links.json && node check_payment_links.mjs links.json their_links.json && ruby payment_links.rb read their_links.json"
   end
 end
 

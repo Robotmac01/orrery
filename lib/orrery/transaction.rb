@@ -49,7 +49,7 @@ module Orrery
         fee: (@fee * operations.length) + resource_fee,
         seq_num: @sequence + 1,
         cond: preconditions,
-        memo: memo,
+        memo: Transaction.memo(@memo),
         operations: operations.dup,
         ext: @soroban_data ? XDR::TransactionExt.new(1, @soroban_data) : XDR::TransactionExt.new(0)
       )
@@ -71,21 +71,6 @@ module Orrery
                                             time_bounds: times, ledger_bounds: ledgers, min_seq_age: 0, min_seq_ledger_gap: 0,
                                             extra_signers: @extra_signers.map { |key| signer_key(key) }
                                           ))
-    end
-
-    def memo
-      case @memo
-      when nil then XDR::Memo.new(:memo_none)
-      when XDR::Memo then @memo
-      when Integer
-        raise InvalidInput, "A number memo is between 0 and 2**64 - 1" unless XDR::UHYPER.range.cover?(@memo)
-
-        XDR::Memo.new(:memo_id, @memo)
-      else
-        raise InvalidInput, "A text memo is at most 28 bytes" if @memo.to_s.bytesize > 28
-
-        XDR::Memo.new(:memo_text, @memo.to_s)
-      end
     end
   end
 
@@ -128,6 +113,23 @@ module Orrery
     CONTRACT_OPERATIONS = %i[invoke_host_function extend_footprint_ttl restore_footprint].freeze
 
     attr_reader :tx
+
+    # @param value [String, Integer, XDR::Memo, nil] text up to 28 bytes, or a number
+    # @return [XDR::Memo]
+    def self.memo(value)
+      case value
+      when nil then XDR::Memo.new(:memo_none)
+      when XDR::Memo then value
+      when Integer
+        raise InvalidInput, "A number memo is between 0 and 2**64 - 1" unless XDR::UHYPER.range.cover?(value)
+
+        XDR::Memo.new(:memo_id, value)
+      else
+        raise InvalidInput, "A text memo is at most 28 bytes" if value.to_s.bytesize > 28
+
+        XDR::Memo.new(:memo_text, value.to_s)
+      end
+    end
 
     # Reads the base64 form that wallets and APIs pass around.
     # @return [Transaction, FeeBumpTransaction]

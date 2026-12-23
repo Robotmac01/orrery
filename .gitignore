@@ -10,3 +10,5 @@
 .wrangler
 .env
 Gemfile.lock
+/tools/crosscheck/links.json
+/tools/crosscheck/their_links.json

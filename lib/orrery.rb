@@ -28,6 +28,8 @@ module Orrery
   # Loaded when first used, together with the packages they need.
   autoload :HTTP, "orrery/http"
   autoload :Horizon, "orrery/horizon"
+  autoload :PaymentLink, "orrery/payment_link"
+  autoload :Statement, "orrery/statement"
   autoload :StellarToml, "orrery/stellar_toml"
   autoload :WebAuth, "orrery/web_auth"
 

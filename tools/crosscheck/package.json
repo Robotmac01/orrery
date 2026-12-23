@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "description": "Compares Orrery with the official JavaScript SDK",
-  "dependencies": { "@stellar/stellar-sdk": "17.5.0" }
+  "dependencies": { "@stellarguard/stellar-uri": "3.0.1", "jsqr": "1.4.0", "pngjs": "7.0.0", "@stellar/stellar-sdk": "17.5.0" }
 }

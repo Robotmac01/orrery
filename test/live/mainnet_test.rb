@@ -110,6 +110,18 @@ class MainnetTest < Minitest::Test
     puts "Horizon: #{records.length} transactions rebuilt, 25 payments over several pages, a payment refused as expected"
   end
 
+  def test_9_makes_a_statement_of_a_busy_account
+    horizon = Horizon.new
+    busy = horizon.payments(limit: 100).filter_map { |record| record["from"] }.tally.max_by(&:last).first
+    since = Time.now - 600
+    statement = horizon.statement(account: busy, since: since)
+    refute_empty statement.rows
+    assert(statement.all? { |row| row.time >= since })
+    lines = statement.to_csv.lines
+    assert_operator lines.length, :>, statement.length
+    puts "Statement: #{statement.length} rows in ten minutes for #{busy[0, 6]}..., for example #{lines[1].strip[0, 60]}"
+  end
+
   # Signs in to a real service with a key made a moment ago. No account or money
   # is involved. Services come and go, so any one of these is enough.
   def test_8_signs_in_to_a_real_service

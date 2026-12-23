@@ -62,4 +62,10 @@ jobs:
           ruby -e 'require "orrery"
           usdc = Orrery::Client.new.asset_contract("USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")
           puts "orrery #{Orrery::VERSION} from #{Gem.loaded_specs["orrery"].full_gem_path}"
-          puts "#{usdc.read(:symbol)} has #{usdc.read(:decimals)} decimals on mainnet"'
+          puts "#{usdc.read(:symbol)} has #{usdc.read(:decimals)} decimals on mainnet"
+          puts "Horizon: #{Orrery::Horizon.new.ledgers(limit: 1).first["closed_at"]} was the latest ledger"
+          key = Orrery::KeyPair.random
+          site = Orrery::WebAuth::Server.new(key: key, home_domain: "example.com", token_secret: "0" * 32)
+          visitor = Orrery::KeyPair.random
+          signed = Orrery::Transaction.from_base64(site.challenge(visitor)["transaction"]).sign(visitor)
+          puts "Sign in works: #{site.verify(site.token(signed.to_base64)).account == visitor.address}"'

@@ -21,11 +21,10 @@ Award category: SDKs
 
 ## For reviewers
 
-1. Open the site and run the first example.
-2. Change the code. For example, replace `:symbol` with `:name`. Run it again.
-3. Open **Get a clear error** and run it.
-4. Clone the repository, then run `bundle install` and `rake test`.
-5. Run `rake live`. It needs no key and no money.
+1. Open the site and run the first example. Replace `:symbol` with `:name` and run it again.
+2. Open **Get a clear error** and run it.
+3. Clone the repository, then run `bundle install` and `rake test`.
+4. Run `rake live`. It needs no key and no money.
 
 ## The problem
 
@@ -146,7 +145,6 @@ docs/    how it works, video, demo script, submission
 Help is welcome, and a second maintainer is wanted: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
-
 Built by INDUSTRIALIST with help from Claude. Data definitions and the asset contract interface are from the
 Stellar Development Foundation, Apache 2.0 (see `NOTICE`). Page layout studied from [val.town](https://val.town).
 Not affiliated with or endorsed by the Stellar Development Foundation. MIT license.

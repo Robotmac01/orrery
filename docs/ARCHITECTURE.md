@@ -37,4 +37,8 @@ Replace the files in `xdr/`, run `rake xdr`, then `rake crosscheck`.
 GitHub builds `site/` and sends each file to a Cloudflare Worker (`site/worker.js`), which stores it. The page loads
 Ruby compiled for browsers, then this SDK. Only two parts are swapped: `net/http`, which browsers do not have, and
 `json`, which is left out to keep the download small. Both are in `site/src/browser.rb` and `run.rb`.
+
+Who can see what: code typed on the page stays in the browser. The Worker passes each question to a node and does not
+store it, but the nodes, like any server, see what is asked. One address may send 120 questions a minute.
+
 Changing `worker.js` itself needs `npx wrangler deploy` in `site/`.

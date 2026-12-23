@@ -36,7 +36,7 @@ const poster = asset("poster.png", "image/png", read("src/poster.png"));
 const words = asset("video.vtt", "text/vtt; charset=utf-8", src("video.vtt"));
 
 const page = (file, title, description, here) => files.set(file, { type: "text/html; charset=utf-8", content: Buffer.from(fill(src("layout.html"), {
-  title, description, sans, css, ruby, stellar: src("stellar.svg.txt").trim(), body: fill(src(file), { film, poster, words, ruby }),
+  title, description, sans, css, ruby, poster, stellar: src("stellar.svg.txt").trim(), body: fill(src(file), { film, poster, words, ruby }),
   home: here === "home" ? ' aria-current="page"' : "", guide: here === "guide" ? ' aria-current="page"' : "",
   script: `<script src="/a/${app}" defer></script>`,
 })) });

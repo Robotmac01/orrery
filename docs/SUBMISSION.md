@@ -22,3 +22,4 @@ New projects open a "New PG Proposal" issue, which needs at least three thumbs u
 - [ ] Find a second maintainer
 - [x] Record the video: https://orrery.mobin-api.workers.dev/video
 - [ ] Open the proposal issue
+- [ ] If it is approved: a project page as a pull request, with evidence of impact, service targets and a budget

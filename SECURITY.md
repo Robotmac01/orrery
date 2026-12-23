@@ -23,8 +23,10 @@ Anyone who can push to `main` can therefore change the site.
 
 ## Not done
 
-No outside audit. No fuzzing beyond the random values in `tools/crosscheck`.
+No outside audit. `rake crosscheck` uses the official JavaScript SDK, whose `axios` dependency has open advisories. It is
+used only for testing and is not part of the package or the website. No fuzzing beyond the random values in `tools/crosscheck`.
 
 ## Reporting a problem
 
-Use **Report a vulnerability** on the repository's Security tab.
+If the Security tab shows **Report a vulnerability**, use it. If not, open an issue that says only that you found a
+security problem, with no details, and you will be given a private way to send them.

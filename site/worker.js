@@ -21,7 +21,7 @@ const json = (body, status = 200) => Response.json(body, { status, headers: { ..
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/rpc") return rpc(request, url);
+    if (url.pathname === "/rpc") return rpc(request, env, url);
     if (url.pathname.startsWith("/_publish/")) return publish(request, env, url);
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Not allowed" }, 405);
     return page(request, env, url);
@@ -69,7 +69,7 @@ async function video(request, env, name) {
   return send(value.slice(from, to + 1), 206, { "content-range": `bytes ${from}-${to}/${size}`, "content-length": String(to - from + 1) });
 }
 
-async function rpc(request, url) {
+async function rpc(request, env, url) {
   if (request.method !== "POST") return json({ error: "Use POST" }, 405);
   const origin = request.headers.get("origin");
   if (origin && origin !== url.origin) return json({ error: "This address only serves the Orrery site" }, 403);
@@ -79,6 +79,10 @@ async function rpc(request, url) {
   try { call = JSON.parse(text); } catch { return json({ error: "Not JSON" }, 400); }
   if (!ALLOWED.has(call?.method)) {
     return json({ jsonrpc: "2.0", id: call?.id ?? null, error: { code: -32601, message: "This site only reads. Run Orrery on your own machine to send transactions" } });
+  }
+  // Public nodes are shared, so one visitor may not use this site to flood them.
+  if (env.LIMIT && !(await env.LIMIT.limit({ key: request.headers.get("cf-connecting-ip") ?? "none" })).success) {
+    return json({ jsonrpc: "2.0", id: call.id ?? null, error: { code: -32005, message: "Too many requests in one minute. Wait a little, then try again" } });
   }
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: call.method, params: call.params });
   for (const node of [...NODES.slice(first), ...NODES.slice(0, first)]) {

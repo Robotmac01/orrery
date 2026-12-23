@@ -44,6 +44,14 @@ test("the node address cannot send transactions or serve other sites", async () 
   assert.equal((await ask("x".repeat(100_001))).status, 413);
 });
 
+test("one visitor cannot flood the nodes", async () => {
+  const busy = { ...env, LIMIT: { limit: async ({ key }) => ({ success: key !== "1.2.3.4" }) } };
+  const answer = await worker.fetch(new Request("https://orrery.example/rpc", { method: "POST", headers: { "cf-connecting-ip": "1.2.3.4" }, body: '{"id":7,"method":"getHealth"}' }), busy);
+  const { id, error } = await answer.json();
+  assert.equal(id, 7);
+  assert.match(error.message, /Too many requests/);
+});
+
 test("the video can be fetched in pieces", async () => {
   const site = { ...env, SITE: { getWithMetadata: async () => ({ value: new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).buffer, metadata: { type: "video/mp4" } }) } };
   const ask = async (range) => {

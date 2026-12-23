@@ -7,7 +7,7 @@ require "orrery"
 # Usage: rake live
 class MainnetTest < Minitest::Test
   include Orrery
-  i_suck_and_my_tests_are_order_dependent!
+  def self.test_order = :alpha
 
   USDC = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
   STELLAR = Client.new

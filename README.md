@@ -3,6 +3,7 @@
 A Ruby toolkit for the Stellar network. It calls smart contracts, builds and signs transactions, and follows events.
 
 Live: https://orrery.mobin-api.workers.dev (runs this code in your browser, on mainnet)  
+Video: https://orrery.mobin-api.workers.dev/video (75 seconds)  
 Award category: SDKs
 
 [![Watch the Orrery video, 75 seconds](docs/video.png)](https://orrery.mobin-api.workers.dev/video)
@@ -13,7 +14,8 @@ Award category: SDKs
 | --- | --- |
 | It works on mainnet | Open the site and press **Run this code** |
 | Its bytes, hashes and signatures are right | On the site, press **Check real transactions now** |
-| It matches the official JavaScript and Python SDKs | `rake crosscheck` |
+| It matches the official JavaScript SDK | `rake crosscheck` (needs Node 22) |
+| It also matches the Python SDK, on every push | The `crosscheck` job in [checks](https://github.com/Robotmac01/orrery/actions/workflows/ci.yml) |
 | It rebuilds what people really sent | `rake live` |
 
 ## For reviewers
@@ -21,7 +23,7 @@ Award category: SDKs
 1. Open the site and run the first example.
 2. Change the code. For example, replace `:symbol` with `:name`. Run it again.
 3. Open **Get a clear error** and run it.
-4. Clone the repository and run `rake test`. There is nothing to install first.
+4. Clone the repository and run `rake test`. It needs only `rake` and `minitest`, which come with most Ruby installs.
 5. Run `rake live`. It needs no key and no money.
 
 ## The problem
@@ -76,6 +78,17 @@ More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 - The `contractspecv0` section of a contract's code supplies its interface: `spec.rb`
 - The data types are generated from Stellar's own definition files: `tools/generate_xdr.rb`
 
+## What runs where
+
+```
+Your program                         The website
+  your Ruby code                       your browser: Ruby and Orrery, compiled for the web
+  Orrery, keys stay here                    |
+       |                               Cloudflare Worker: passes reads on, refuses to send
+       |                                    |
+       +--------> Stellar RPC nodes, mainnet <+
+```
+
 ## What is finished
 
 | Part | State |
@@ -101,6 +114,7 @@ lib/     the toolkit
 xdr/     Stellar's data definitions, unchanged
 tools/   the type generator and the comparison with other SDKs
 test/    tests, and test/live for mainnet
+examples/ a first real payment, step by step
 site/    the website, published to Cloudflare by GitHub
 docs/    how it works, video, demo script, submission
 ```

@@ -52,6 +52,28 @@ test("one visitor cannot flood the nodes", async () => {
   assert.match(error.message, /Too many requests/);
 });
 
+test("a slow or broken node is passed over quickly", async () => {
+  const real = globalThis.fetch, asked = [];
+  const good = () => Response.json({ jsonrpc: "2.0", id: 1, result: "good" });
+  const ask = async (behave) => {
+    asked.length = 0;
+    globalThis.fetch = (node) => { asked.push(node); return behave(asked.length); };
+    const started = Date.now();
+    const answer = await worker.fetch(new Request("https://orrery.example/rpc", { method: "POST", body: '{"id":1,"method":"getHealth"}' }), env);
+    return { status: answer.status, ms: Date.now() - started, text: await answer.text() };
+  };
+  try {
+    const slow = await ask((n) => n === 1 ? new Promise(() => {}) : good());
+    assert.ok(slow.status === 200 && slow.ms < 2_000, `${slow.ms} ms`);
+    const kept = asked[1];
+    const next = await ask(good);
+    assert.ok(next.ms < 200 && asked.length === 1 && asked[0] === kept, "the good node is asked first next time");
+    const broken = await ask((n) => n < 3 ? new Response("no", { status: 500 }) : good());
+    assert.ok(broken.status === 200 && broken.ms < 500);
+    assert.equal((await ask(() => Promise.reject(new Error("down")))).status, 502);
+  } finally { globalThis.fetch = real; }
+});
+
 test("the video can be fetched in pieces", async () => {
   const site = { ...env, SITE: { getWithMetadata: async () => ({ value: new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).buffer, metadata: { type: "video/mp4" } }) } };
   const ask = async (range) => {

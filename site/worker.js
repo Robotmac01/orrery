@@ -5,8 +5,9 @@ const NODES = ["https://mainnet.sorobanrpc.com", "https://rpc.lightsail.network"
 // Everything here only reads. Sending a transaction is deliberately not possible.
 const ALLOWED = new Set(["getNetwork", "getHealth", "getVersionInfo", "getFeeStats", "getLatestLedger", "getLedgerEntries",
   "simulateTransaction", "getTransaction", "getTransactions", "getLedgers", "getEvents"]);
-// The node that answered last goes first next time, so a slow one is not waited for twice.
+// The node that answered last goes first next time.
 let first = 0;
+const PATIENCE = 1_200;
 const ISSUER = "https://token.actions.githubusercontent.com";
 
 const SAFE = {
@@ -85,13 +86,24 @@ async function rpc(request, env, url) {
     return json({ jsonrpc: "2.0", id: call.id ?? null, error: { code: -32005, message: "Too many requests in one minute. Wait a little, then try again" } });
   }
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: call.method, params: call.params });
+  const ask = async (node) => {
+    const answer = await fetch(node, { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(20_000) });
+    if (answer.ok && answer.headers.get("content-type")?.includes("json")) return { node, answer };
+    await answer.body?.cancel();
+    throw new Error("No use");
+  };
+  // A node that is slow to answer is not waited for. The next one is asked as well, and the first good answer wins.
+  const asked = [];
+  let best = null;
   for (const node of [...NODES.slice(first), ...NODES.slice(0, first)]) {
-    try {
-      const answer = await fetch(node, { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(6_000) });
-      if (!answer.ok || !answer.headers.get("content-type")?.includes("json")) continue;
-      first = NODES.indexOf(node);
-      return new Response(answer.body, { headers: { ...SAFE, "content-type": "application/json", "cache-control": "no-store" } });
-    } catch { /* Try the next node. */ }
+    asked.push(ask(node));
+    best = await Promise.race([Promise.any(asked).catch(() => null), new Promise((done) => setTimeout(done, PATIENCE, null))]);
+    if (best) break;
+  }
+  best ??= await Promise.any(asked).catch(() => null);
+  if (best) {
+    first = NODES.indexOf(best.node);
+    return new Response(best.answer.body, { headers: { ...SAFE, "content-type": "application/json", "cache-control": "no-store" } });
   }
   return json({ error: "No Stellar node answered" }, 502);
 }

@@ -77,7 +77,9 @@ jobs:
           horizon = Orrery::Horizon.new
           someone = horizon.payments(limit: 50).filter_map { |record| record["from"] }.first
           rows = horizon.statement(account: someone, since: Time.now - 60, memos: false)
-          puts "Statement: #{rows.to_csv.lines.length} lines"'
+          puts "Statement: #{rows.to_csv.lines.length} lines"
+          plain = Orrery::TransactionBuilder.new(source: key, sequence: 0).payment(to: someone, amount: "1").build
+          puts "Memo check: #{plain.receivers_without_memo == [someone]}"'
       - name: The shop example starts, shows a code and waits for its payment
         run: |
           export SHOP_ADDRESS=$(ruby -rorrery -e 'usdc = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN".split(":")

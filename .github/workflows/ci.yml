@@ -53,6 +53,9 @@ jobs:
   published:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: copy
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.4"
@@ -75,3 +78,12 @@ jobs:
           someone = horizon.payments(limit: 50).filter_map { |record| record["from"] }.first
           rows = horizon.statement(account: someone, since: Time.now - 60, memos: false)
           puts "Statement: #{rows.to_csv.lines.length} lines"'
+      - name: The shop example starts, shows a code and waits for its payment
+        run: |
+          export SHOP_ADDRESS=$(ruby -rorrery -e 'usdc = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN".split(":")
+          puts Orrery::Horizon.new.payments.all.find { |item| item["type"] == "payment" && item["to"].start_with?("G") && item.values_at("asset_code", "asset_issuer") == usdc && item["to"] != usdc.last }["to"]')
+          ruby copy/examples/checkout.rb > shop.log 2>&1 &
+          for try in $(seq 60); do curl -sf -L -c jar -w '%{url_effective}' -o page.html http://localhost:4567/ > where && break; sleep 2; done
+          cat shop.log
+          grep -q "<svg" page.html && grep -q "web+stellar:pay" page.html
+          test "$(curl -sf "$(cat where)/paid")" = no && echo "The shop works and is waiting for a payment"

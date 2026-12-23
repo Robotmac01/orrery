@@ -1,5 +1,5 @@
 <div class="wrap doc">
-<aside><nav aria-label="On this page"><a href="#install">Install</a><a href="#read">Read a contract</a><a href="#call">Call a contract</a><a href="#approve">Ask others to approve</a><a href="#pay">Send a payment</a><a href="#request">Ask to be paid</a><a href="#events">Follow events</a><a href="#history">Read history</a><a href="#statement">Make a statement</a><a href="#signin">Sign in with Stellar</a><a href="#errors">Handle errors</a><a href="#safety">Safety</a><a href="#limits">What it does not do</a></nav></aside>
+<aside><nav aria-label="On this page"><a href="#install">Install</a><a href="#read">Read a contract</a><a href="#call">Call a contract</a><a href="#approve">Ask others to approve</a><a href="#pay">Send a payment</a><a href="#request">Ask to be paid</a><a href="#shop">Take payments in a shop</a><a href="#events">Follow events</a><a href="#history">Read history</a><a href="#statement">Make a statement</a><a href="#signin">Sign in with Stellar</a><a href="#errors">Handle errors</a><a href="#safety">Safety</a><a href="#switch">Switch from stellar-sdk</a><a href="#limits">What it does not do</a></nav></aside>
 <article>
 <h1>Guide</h1>
 <p class="lead">Every example uses Stellar mainnet, which is the default.</p>
@@ -69,6 +69,20 @@ File.binwrite("pay.png", link.png) # or as a picture</code></pre>
 <pre class="sample"><code>link.sign(key, domain: "example.com")
 Orrery::PaymentLink.parse(text).verify   # =&gt; "example.com"</code></pre>
 
+<h2 id="shop">Take payments in a shop</h2>
+<p>Give each order a number, put it in the memo, and look for a payment that carries it. The shop needs only your public address, so it can never spend your money.</p>
+<p>In Rails, showing the code to scan takes one object. The order's <code>id</code> becomes the memo.</p>
+<pre class="sample"><code># app/controllers/checkouts_controller.rb
+@link = Orrery::PaymentLink.new(to: ENV["SHOP_ADDRESS"],
+                                amount: @order.total,
+                                asset: "USDC:G...", memo: @order.id)
+
+# app/views/checkouts/show.html.erb
+&lt;%= @link.svg.html_safe %&gt;
+&lt;%= link_to "Open in your wallet", @link.to_s %&gt;</code></pre>
+<p>Check the asset, its issuer, the amount and the memo before you call an order paid. Anyone can create a token named USDC. The example does all of this, and runs as it is.</p>
+<div class="acts after"><a class="btn" rel="noopener" href="https://github.com/Robotmac01/orrery/blob/main/examples/checkout.rb">See the shop example</a></div>
+
 <h2 id="events">Follow events</h2>
 <pre class="sample"><code>token.events(topics: [:transfer], limit: 20).each do |event|
   puts "#{event.topics[1]} sent #{event.value}"
@@ -132,8 +146,19 @@ auth.verify(token).account                # later: who is this?</code></pre>
 <li>The code has not been audited by an outside firm.</li>
 </ul>
 
+<h2 id="switch">Switch from stellar-sdk</h2>
+<p>Both packages can be installed together, so you can move one part at a time. Three things behave differently:</p>
+<ul>
+<li>Mainnet is the default. Pass <code>network: Orrery::Network::TESTNET</code> to practise.</li>
+<li>Transactions expire after five minutes. Pass <code>valid_for: nil</code> for never.</li>
+<li>Some exchange accounts require a memo. stellar-sdk checks this for you and Orrery does not yet, so ask for it yourself.</li>
+</ul>
+<div class="acts after"><a class="btn" rel="noopener" href="https://github.com/Robotmac01/orrery/blob/main/docs/SWITCHING.md">See every method side by side</a></div>
+
 <h2 id="limits">What it does not do</h2>
 <ul>
+<li>Federation addresses, such as name*example.com.</li>
+<li>The memo check for exchange accounts (SEP-29).</li>
 <li>SEP-45, which is sign in for smart wallets.</li>
 <li>Approvals through smart wallets with delegated signers.</li>
 <li>Two retired operations, allow trust and inflation. They can be read but not created.</li>

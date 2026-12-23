@@ -71,6 +71,8 @@ auth.token(params[:transaction])         # and get a token
 It installs seven small Ruby packages, about 5 MB in all: `jwt`, `base64`, `tomlrb`, `csv`, `rqrcode`, `rqrcode_core` and
 `chunky_png`. Nothing has to be compiled. More in the [guide](https://orrery.mobin-api.workers.dev/guide).
 
+**Take payments:** [a small shop](examples/checkout.rb) you can run in a minute. **Using `stellar-sdk` today?** See [how to switch](docs/SWITCHING.md).
+
 ## Features
 
 | Feature | File |
@@ -136,7 +138,7 @@ lib/     the toolkit
 xdr/     Stellar's data definitions, unchanged
 tools/   the type generator and the comparison with other SDKs
 test/    tests, and test/live for mainnet
-examples/ a first real payment
+examples/ a small shop, and a first real payment
 site/    the website, published to Cloudflare by GitHub
 docs/    how it works, video, demo script, submission
 ```

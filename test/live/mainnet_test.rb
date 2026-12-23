@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require "orrery"
+require_relative "../../examples/checkout"
 
 # Runs against real Stellar mainnet. No keys, no money and no test network.
 # Usage: rake live
@@ -126,6 +127,21 @@ class MainnetTest < Minitest::Test
     lines = statement.to_csv.lines
     assert_operator lines.length, :>, statement.length
     puts "Statement: #{statement.length} rows in one minute for #{busy[0, 6]}..., for example #{lines[1].strip[0, 60]}"
+  end
+
+  # Treats a payment a stranger made a moment ago as if it settled an order.
+  def test_the_shop_example_recognises_a_real_payment
+    paid = Horizon.new.payments(limit: 20, join: "transactions").all.first(400).find do |item|
+      item["type"] == "payment" && item.dig("transaction", "memo_type") == "id" && item["to"] != item["from"]
+    end
+    skip "nobody paid with a number memo just now" unless paid
+    asset = paid["asset_type"] == "native" ? "XLM" : "#{paid["asset_code"]}:#{paid["asset_issuer"]}"
+    shop = Checkout.new(paid["to"], asset: asset)
+    order = Checkout::Order.new(paid["transaction"]["memo"].to_i, paid["amount"], Time.iso8601(paid["created_at"]))
+    assert_equal paid["transaction"]["memo"], shop.payment_for(order).dig("transaction", "memo")
+    order.number += 1
+    assert_nil shop.payment_for(order)
+    puts "Shop: recognised a real payment of #{paid["amount"]} #{asset[0, 12]} by its memo"
   end
 
   # Signs in to a real service with a key made a moment ago. No account or money

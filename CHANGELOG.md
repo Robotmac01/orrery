@@ -1,6 +1,6 @@
 # Changes
 
-## Not released yet
+## 0.4.1
 
 - On Ruby 3.1, a dishonest Horizon server could keep a program busy with a very long page link. Found by CodeQL.
 

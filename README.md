@@ -121,7 +121,7 @@ Your program                         The website
 | Payment links, QR codes and statements | Done. Links and QR codes checked with JavaScript libraries, not yet with a wallet on a phone |
 | SEP-45 sign in, for smart wallets | Not started |
 | Delegated approvals (CAP-71) | Can be read, not signed |
-| RubyGems release | 0.4.0 |
+| RubyGems release | 0.4.1 |
 
 ## Tests
 

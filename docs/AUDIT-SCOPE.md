@@ -3,7 +3,7 @@
 For anyone reviewing Orrery's security, paid or not. No outside review has been done yet.
 [SECURITY.md](../SECURITY.md) lists what the package promises and what it leaves to you.
 
-- **Version:** 0.4.0. Agree on an exact commit before starting.
+- **Version:** 0.4.1. Agree on an exact commit before starting.
 - **Language:** Ruby 3.1 and newer. No compiled code of its own. Signing uses Ruby's OpenSSL.
 - **Size:** about 4,600 lines in `lib`, of which about 1,200 are in the first group below.
 

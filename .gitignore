@@ -1,0 +1,10 @@
+/tools/crosscheck/node_modules
+/tools/crosscheck/package-lock.json
+/tools/crosscheck/samples.json
+/tools/crosscheck/transactions.json
+*.gem
+/site/dist
+/site/node_modules
+.wrangler
+.env
+Gemfile.lock

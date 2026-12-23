@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require "orrery"
+
+# Runs against real Stellar mainnet. No keys, no money and no test network.
+# Usage: rake live
+class MainnetTest < Minitest::Test
+  include Orrery
+  i_suck_and_my_tests_are_order_dependent!
+
+  USDC = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+  STELLAR = Client.new
+
+  def recent
+    @@recent ||= begin
+      latest = STELLAR.rpc.latest_ledger.fetch("sequence")
+      STELLAR.rpc.transactions(from_ledger: latest - 3, limit: 200).fetch("transactions")
+    end
+  end
+
+  def test_1_reads_the_asset_contracts
+    [["XLM", "native"], [USDC, "USDC"]].each do |asset, symbol|
+      token = STELLAR.asset_contract(asset)
+      assert_equal [7, symbol], [token.read(:decimals), token.read(:symbol)]
+      puts "#{symbol} contract #{token.address}: #{token.functions.length} functions"
+    end
+  end
+
+  # The strongest check there is: rebuild what other people really sent, and get
+  # the same bytes, the same hash and a valid signature.
+  def test_2_agrees_with_real_transactions
+    signed = 0
+    recent.each do |item|
+      tx = Transaction.from_base64(item["envelopeXdr"])
+      assert_equal item["envelopeXdr"], tx.to_base64 unless XDR::TransactionEnvelope.from_base64(item["envelopeXdr"]).switch == :envelope_type_tx_v0
+      assert_equal item["txHash"], tx.id
+      payer = tx.is_a?(FeeBumpTransaction) ? tx.fee_source : tx.source
+      signed += 1 if tx.signed_by?(payer.base.to_s)
+      { "resultXdr" => XDR::TransactionResult, "resultMetaXdr" => XDR::TransactionMeta }.each do |field, type|
+        assert_equal item[field], type.from_base64(item[field]).to_base64, "#{field} of #{item["txHash"]}"
+      end
+    end
+    assert_operator recent.length, :>, 20
+    assert_operator signed, :>, recent.length / 2
+    puts "#{recent.length} real transactions rebuilt byte for byte, #{signed} sender signatures verified"
+  end
+
+  def test_3_reads_events_and_interfaces
+    events = STELLAR.events(ledgers: 20, limit: 200)
+    addresses = events.map(&:contract_address).uniq.first(25)
+    named = addresses.sum do |address|
+      contract = STELLAR.contract(address)
+      contract.spec.entries.each { |entry| assert_equal entry.to_xdr, XDR::SCSpecEntry.from_xdr(entry.to_xdr).to_xdr }
+      contract.functions.each(&:to_s)
+      contract.functions.length
+    rescue NotFound, Error => e
+      puts "  #{address}: #{e.message}"
+      0
+    end
+    assert_operator named, :>, 10
+    puts "#{events.length} events, #{addresses.length} contracts, #{named} functions described"
+  end
+
+  def test_4_names_a_real_refusal
+    nobody = KeyPair.random.address
+    error = assert_raises(ContractError) do
+      STELLAR.asset_contract("XLM").prepare(:transfer, { from: USDC.split(":").last, to: nobody, amount: 10**17 }, source: USDC.split(":").last)
+    end
+    assert error.name, error.message
+    puts "Refused: #{error.message}"
+  end
+
+  def test_5_prepares_a_real_transfer
+    # Any account that sent something a moment ago exists and holds XLM.
+    from, to = recent.map { |item| Transaction.from_base64(item["envelopeXdr"]) }.grep(Transaction).map { |tx| tx.source.base.to_s }.uniq.first(2)
+    call = STELLAR.asset_contract("XLM").prepare(:transfer, { from: from, to: to, amount: 1 }, source: from)
+    assert call.changes_something?
+    assert_operator call.resource_fee, :>, 0
+    assert_equal 1, call.transaction.operations.length
+    puts "A transfer would cost #{Amount.format(call.transaction.fee)} XLM at most. Balance of the sender: #{STELLAR.balance(from)} XLM"
+  end
+
+  # A new key has no account, so the network must refuse this. It proves the node
+  # understood the transaction and that the reason is explained.
+  def test_6_the_network_reads_our_transactions
+    key = KeyPair.random
+    tx = TransactionBuilder.new(source: key, sequence: 0).payment(to: key.address, amount: "1").build.sign(key)
+    error = assert_raises(TransactionFailed) { STELLAR.submit(tx) }
+    assert_includes error.message, "tx_no_account"
+    puts "Sent and refused as expected: #{error.message}"
+  end
+end

@@ -1,0 +1,6 @@
+Orrery
+
+The files in xdr/ and the types generated from them are Copyright Stellar
+Development Foundation and contributors, Apache License 2.0 (see xdr/LICENSE).
+The interface in lib/orrery/asset_contract_spec.rb is copied from
+stellar/js-stellar-sdk, Apache License 2.0.

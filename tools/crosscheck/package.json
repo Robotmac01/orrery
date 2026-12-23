@@ -1,0 +1,7 @@
+{
+  "name": "orrery-crosscheck",
+  "private": true,
+  "type": "module",
+  "description": "Compares Orrery with the official JavaScript SDK",
+  "dependencies": { "@stellar/stellar-sdk": "17.5.0" }
+}
